@@ -1,6 +1,6 @@
-# Anime Recommendation Uploader
+# TikPilot
 
-Website for Anime Recommendation Uploader, a personal creator tool that uploads finished anime recommendation videos to the owner's own TikTok inbox as drafts via TikTok's Content Posting API.
+Website for TikPilot, a public tool for any TikTok creator that uploads finished anime recommendation videos to the creator's own TikTok inbox as drafts via TikTok's Content Posting API.
 
 Live at https://unperformed.github.io/site/
 
