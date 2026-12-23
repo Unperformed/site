@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Open ClipForge — Connect TikTok, upload a draft or Direct Post</title>
 <meta name="description" content="ClipForge web app: connect your TikTok account with Login Kit, upload a finished video to your own TikTok inbox as a draft, or — once TikTok approves Direct Post — post it directly with privacy, interaction and disclosure controls you choose.">
-<meta name="clipforge-version" content="2026.12.24-2">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2026.12.24-2">
-<link rel="stylesheet" href="style.css?v=2026.12.24-2">
+<meta name="clipforge-version" content="2026.12.24-3">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2026.12.24-3">
+<link rel="stylesheet" href="style.css?v=2026.12.24-3">
 <style>
 .appwrap{max-width:880px;margin:auto;padding:48px 24px 72px}
 .panel{border:1px solid #e6e6ef;border-radius:18px;padding:28px;background:#fafafc;margin-bottom:22px}
@@ -55,6 +55,12 @@ table.analytics th,table.analytics td{border-bottom:1px solid #e6e6ef;padding:8p
 .statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:12px}
 .statcard{background:#fff;border:1px solid #e6e6ef;border-radius:14px;padding:14px}
 .statcard b{font-size:1.3rem;display:block}
+.musicgrid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:12px}
+@media(max-width:760px){.musicgrid{grid-template-columns:1fr 1fr}}
+.musicgrid label{margin-top:8px}
+.track{border:1px solid #e6e6ef;border-radius:12px;padding:12px;margin-top:10px;background:#fff}
+.track audio{width:100%;margin-top:8px}
+.track .btn2{padding:9px 18px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -62,7 +68,7 @@ table.analytics th,table.analytics td{border-bottom:1px solid #e6e6ef;padding:8p
 <a class="brand" href="index.html"><img src="favicon.svg" alt="ClipForge app icon" width="40" height="40">ClipForge</a>
 <nav>
 <a href="index.html">Home</a>
-<a href="app.html?v=2026.12.24-2">Open app</a>
+<a href="app.html?v=2026.12.24-3">Open app</a>
 <a href="features.html">Features</a>
 <a href="how-it-works.html">How it works</a>
 <a href="privacy.html">Privacy Policy</a>
@@ -100,7 +106,7 @@ table.analytics th,table.analytics td{border-bottom:1px solid #e6e6ef;padding:8p
 <button class="btn2" id="connectBtn">Connect with TikTok</button>
 <button class="btn2 ghost2" id="connectUpgradeBtn" type="button">Reconnect to enable Direct Post &amp; analytics</button>
 <button class="btn2 ghost2" id="disconnectBtn" style="display:none">Disconnect</button>
-<p class="note">The upgrade reconnect requests <span class="scope">user.info.basic</span>, <span class="scope">video.upload</span>, <span class="scope">video.publish</span>, <span class="scope">video.list</span> and <span class="scope">user.info.stats</span> on TikTok's authorization page, where you can review and decline them. Only use it once ClipForge tells you TikTok has approved those scopes.</p>
+<p class="note">The upgrade reconnect requests <span class="scope">user.info.basic</span>, <span class="scope">video.upload</span>, <span class="scope">video.publish</span>, <span class="scope">video.list</span> and <span class="scope">user.info.stats</span> on TikTok's authorization page, where you can review and decline them. Only use it once ClipForge tells you TikTok has approved those scopes. Trending-music discovery uses the separate app-level <span class="scope">discovery.cml.read</span> scope, which TikTok approves for ClipForge itself — you are never asked to grant it, and it only becomes usable for Direct Post music attachment after that approval.</p>
 <p id="connectStatus" class="note"></p>
 
 <div class="profile" id="profileBox">
@@ -213,6 +219,40 @@ table.analytics th,table.analytics td{border-bottom:1px solid #e6e6ef;padding:8p
 <label class="checkrow"><input type="checkbox" id="isAigc">This video is AI-generated content (TikTok will label it as creator-labeled AI-generated)</label>
 </fieldset>
 
+
+<fieldset id="musicPanel">
+<legend>Optional TikTok music — Direct Post only</legend>
+<p class="note"><strong>Drafts cannot attach music.</strong> TikTok only accepts a selected Commercial Music Library track in a Direct Post (<span class="scope">post_info.music_sound_info</span>). If you send a draft instead, no music is attached; add music manually in the TikTok app.</p>
+<p class="note">This searches <strong>inside TikTok's current trending Commercial Music Library list</strong> for the country, genre and date range below — it is not a search of TikTok's whole music catalogue, so a famous song only appears if TikTok returns it as trending and pre-cleared for that region. Availability and licensing vary by country and can change. Music discovery needs TikTok's app-level <span class="scope">discovery.cml.read</span> approval; until ClipForge's backend reports it enabled, search will say so plainly and nothing is attached. You do not grant this scope — it is approved for the app, not your account.</p>
+<div class="musicgrid">
+<div><label for="musicQuery">Search title or artist (within trending results)</label><input type="text" id="musicQuery" placeholder="e.g. artist or song title" autocomplete="off"></div>
+<div><label for="musicCountry">Country</label><input type="text" id="musicCountry" value="DE" maxlength="2" autocomplete="off"></div>
+<div><label for="musicGenre">Genre</label><select id="musicGenre">
+<option value="ALL" selected>All genres</option><option value="POP">Pop</option><option value="ROCK">Rock</option><option value="HIP_HOP/RAP">Hip-hop / rap</option><option value="ELECTRONIC">Electronic</option><option value="DANCE">Dance</option><option value="R&amp;B/SOUL">R&amp;B / soul</option><option value="LATIN">Latin</option><option value="COUNTRY">Country</option><option value="JAZZ">Jazz</option><option value="CLASSICAL">Classical</option><option value="ALTERNATIVE/INDIE">Alternative / indie</option><option value="METAL">Metal</option><option value="FOLK">Folk</option><option value="WORLD_MUSIC">World</option><option value="CHILDREN">Children</option><option value="SOUNDTRACK">Soundtrack</option>
+</select></div>
+<div><label for="musicDateRange">Trending window</label><select id="musicDateRange"><option value="1DAY">Last day</option><option value="7DAY" selected>Last 7 days</option><option value="30DAY">Last 30 days</option></select></div>
+</div>
+<label class="checkrow"><input type="checkbox" id="musicHidePhonk" checked>Hide phonk-matching tracks (recommended default)</label>
+<button class="btn2 ghost2" id="musicSearchBtn" type="button">Search trending music</button>
+<p class="note" id="musicStatus">No music selected. Searching is optional and never posts anything.</p>
+<div id="musicResults"></div>
+<div class="summary" id="musicSelectedBox" style="display:none">
+<b>Selected music for this Direct Post</b>
+<p class="note" id="musicSelectedText"></p>
+<button class="btn2 ghost2" id="musicClearBtn" type="button">Remove selected music</button>
+</div>
+<details>
+<summary>Music mix intent (recorded, not applied by TikTok's Direct Post API)</summary>
+<p class="note">TikTok's official Direct Post API accepts only the selected track ID — it has no volume, start/end or original-sound controls. Values below are validated and recorded with the post request for your own reference, but ClipForge does not send them to TikTok and they will not change the published mix. Leave them empty unless you want that record.</p>
+<div class="musicgrid">
+<div><label for="musicVolume">Music volume % (0–100)</label><input type="text" id="musicVolume" inputmode="decimal" placeholder="e.g. 80"></div>
+<div><label for="originalSoundVolume">Original sound volume % (0–100)</label><input type="text" id="originalSoundVolume" inputmode="decimal" placeholder="e.g. 20"></div>
+<div><label for="musicStartSec">Music start (seconds)</label><input type="text" id="musicStartSec" inputmode="decimal" placeholder="e.g. 12.5"></div>
+<div><label for="musicEndSec">Music end (seconds)</label><input type="text" id="musicEndSec" inputmode="decimal" placeholder="e.g. 42.5"></div>
+</div>
+</details>
+</fieldset>
+
 <div class="summary" id="consentSummary">
 <b>Before you post — check this summary</b>
 <ul id="consentSummaryList"><li>Connect your account, choose a video and load creator info to see the exact post summary here.</li></ul>
@@ -236,7 +276,7 @@ table.analytics th,table.analytics td{border-bottom:1px solid #e6e6ef;padding:8p
 <section class="panel">
 <h2>Activity log</h2>
 <p class="note">Every TikTok API call ClipForge makes is listed here. Tokens and secrets are never shown.</p>
-<div id="log">ClipForge ready. App version 2026.12.24-2.</div>
+<div id="log">ClipForge ready. App version 2026.12.24-3.</div>
 </section>
 </div>
 
@@ -255,7 +295,7 @@ function log(msg){
   el.textContent += '\n[' + t + '] ' + msg;
   el.scrollTop = el.scrollHeight;
 }
-const APP_VERSION = '2026.12.24-2';
+const APP_VERSION = '2026.12.24-3';
 let accountVerified = false;
 let uploadInProgress = false;
 // Direct Post / analytics state. creatorInfo is only ever the latest
@@ -268,6 +308,7 @@ let videoDurationSec = null;
 let previewFile = null;
 let previewUrl = '';
 let backendCapabilities = null;
+let selectedMusic = null; // {sound_id,title,artist,clip_type,commercial_id,country} from CML trending search
 const BASE_SCOPES = ['user.info.basic', 'video.upload'];
 const UPGRADE_SCOPES = ['user.info.basic', 'video.upload', 'video.publish', 'video.list', 'user.info.stats'];
 function grantedScopes(){
@@ -414,7 +455,7 @@ function backendProxy(){
   if (u.protocol !== 'https:' && !(localDev && u.protocol === 'http:'))
     throw new Error('Backend proxy URL must start with https:// (http:// is only allowed for localhost). Fix it in Operator setup.');
   // Tolerate pasting a full endpoint instead of the base URL.
-  const base = raw.replace(/\/api\/(token|refresh|profile|upload\/(init|chunk|status)|publish\/(init|creator-info)|analytics\/videos)$/, '');
+  const base = raw.replace(/\/api\/(token|refresh|profile|upload\/(init|chunk|status)|publish\/(init|creator-info)|analytics\/videos|music\/trending)$/, '');
   return { base: base, origin: u.origin };
 }
 function backendUrl(path){ return backendProxy().base + path; }
@@ -616,7 +657,7 @@ async function performUpload(mode){
     if (captionSnapshot)
       log('Caption validated (' + captionSnapshot.length + '/' + MAX_CAPTION_UTF16 + ' UTF-16 code units)' + (direct ? ' and sent as the Direct Post title exactly as written above.' : ' and kept in this tab for copy-paste; it is not sent to the inbox draft endpoint.'));
     if (direct)
-      log('POST /api/publish/init via backend proxy  (video.publish -> POST /v2/post/publish/video/init/, FILE_UPLOAD, ' + totalChunks + ' chunk(s), privacy ' + postInfo.privacy_level + ', comment ' + (postInfo.disable_comment ? 'off' : 'on') + ', duet ' + (postInfo.disable_duet ? 'off' : 'on') + ', stitch ' + (postInfo.disable_stitch ? 'off' : 'on') + ', brand_organic ' + postInfo.brand_organic_toggle + ', branded_content ' + postInfo.brand_content_toggle + ')');
+      log('POST /api/publish/init via backend proxy  (video.publish -> POST /v2/post/publish/video/init/, FILE_UPLOAD, ' + totalChunks + ' chunk(s), privacy ' + postInfo.privacy_level + ', comment ' + (postInfo.disable_comment ? 'off' : 'on') + ', duet ' + (postInfo.disable_duet ? 'off' : 'on') + ', stitch ' + (postInfo.disable_stitch ? 'off' : 'on') + ', brand_organic ' + postInfo.brand_organic_toggle + ', branded_content ' + postInfo.brand_content_toggle + ', music ' + (postInfo.music_sound_info ? 'selected Commercial Music Library track' : 'none') + ')');
     else
       log('POST /api/upload/init via backend proxy  (video.upload -> POST /v2/post/publish/inbox/video/init/, FILE_UPLOAD, ' + totalChunks + ' chunk(s))');
     statusEl.textContent = direct ? 'Initializing Direct Post with TikTok…' : 'Initializing upload with TikTok…';
@@ -629,7 +670,8 @@ async function performUpload(mode){
         total_chunk_count: totalChunks
       },
       consent_to_post: true,
-      video_duration_sec: videoDurationSec
+      video_duration_sec: videoDurationSec,
+      music_mix_intent: musicMixIntent()
     } : {
       video_size: file.size,
       chunk_size: chunkSize,
@@ -809,6 +851,7 @@ function resetDirectSelections(){
   ['allowComment','allowDuet','allowStitch','disclosureToggle','brandOrganic','brandContent','rightsAck','isAigc']
     .forEach(id => { $(id).checked = false; });
   $('coverTimestamp').value = '';
+  clearSelectedMusic(false);
   updateDirectUi();
 }
 
@@ -911,6 +954,153 @@ async function fetchCreatorInfo(opts){
   }
 }
 
+
+function musicMixIntent(){
+  const read = (id, label, max) => {
+    const raw = $(id).value.trim();
+    if (!raw) return null;
+    const v = Number(raw);
+    if (!isFinite(v) || v < 0 || (max !== null && v > max))
+      throw new Error(label + ' must be a number' + (max !== null ? ' from 0 to ' + max : ' of 0 or more') + ', or left empty.');
+    return v;
+  };
+  const intent = {};
+  const mv = read('musicVolume', 'Music volume', 100);
+  const ov = read('originalSoundVolume', 'Original sound volume', 100);
+  const ms = read('musicStartSec', 'Music start', null);
+  const me = read('musicEndSec', 'Music end', null);
+  if (mv !== null) intent.music_volume = mv;
+  if (ov !== null) intent.original_sound_volume = ov;
+  if (ms !== null) intent.music_start_ms = Math.round(ms * 1000);
+  if (me !== null) intent.music_end_ms = Math.round(me * 1000);
+  if (intent.music_start_ms !== undefined && intent.music_end_ms !== undefined &&
+      intent.music_end_ms <= intent.music_start_ms)
+    throw new Error('Music end must be after music start, or leave both empty.');
+  return Object.keys(intent).length ? intent : null;
+}
+function musicMixBlocker(){
+  try { musicMixIntent(); return ''; } catch (e) { return e.message; }
+}
+function clearSelectedMusic(announce){
+  selectedMusic = null;
+  $('musicSelectedBox').style.display = 'none';
+  $('musicSelectedText').textContent = '';
+  document.querySelectorAll('#musicResults audio').forEach(a => { try { a.pause(); } catch (e) {} });
+  if (announce !== false)
+    setStatus($('musicStatus'), 'Selected music removed. This Direct Post will have no attached TikTok track.', '');
+}
+function selectMusic(track, clip){
+  selectedMusic = {
+    sound_id: String(clip.song_clip_id),
+    title: track.commercial_music_name || '',
+    artist: track.artist || '',
+    clip_type: clip.clip_type || '',
+    commercial_id: track.commercial_music_id || '',
+    country: $('musicCountry').value.trim().toUpperCase() || 'DE'
+  };
+  $('musicSelectedText').textContent =
+    (selectedMusic.title || 'Untitled track') +
+    (selectedMusic.artist ? ' — ' + selectedMusic.artist : '') +
+    ' • ' + (selectedMusic.clip_type === 'full' ? 'full-duration clip' : 'trending clip') +
+    ' • country ' + selectedMusic.country +
+    '. This track ID is sent only if you press Post to TikTok now in Direct Post mode; drafts never carry it.';
+  $('musicSelectedBox').style.display = 'block';
+  setStatus($('musicStatus'), 'Music selected for Direct Post. Review the summary below before posting.', 'ok');
+  log('Commercial Music Library track selected for Direct Post: "' + selectedMusic.title + '"' +
+      (selectedMusic.artist ? ' by ' + selectedMusic.artist : '') +
+      ' (' + selectedMusic.clip_type + ' clip). Track ID is not logged.');
+  updateDirectUi();
+}
+function renderMusicResults(data){
+  const box = $('musicResults');
+  box.textContent = '';
+  const tracks = Array.isArray(data.tracks) ? data.tracks : [];
+  const countryCode = (data.filters && data.filters.country_code) || '';
+  if (!tracks.length){
+    setStatus($('musicStatus'),
+      'No trending Commercial Music Library tracks matched in ' + (countryCode || 'that country') +
+      '. This is a trending list, not the full catalogue — try clearing the title/artist search, another genre, a wider window, or another country.', '');
+    return;
+  }
+  setStatus($('musicStatus'),
+    tracks.length + ' trending track(s) returned for ' + countryCode +
+    (data.query ? ' matching "' + data.query + '"' : '') +
+    '. Preview a clip, then select the trending or full-duration version. Nothing is attached until you Direct Post.', 'ok');
+  tracks.forEach(track => {
+    const card = document.createElement('div');
+    card.className = 'track';
+    const title = document.createElement('b');
+    title.textContent = track.commercial_music_name || 'Untitled track';
+    card.appendChild(title);
+    const meta = document.createElement('div');
+    meta.className = 'note';
+    meta.textContent = [track.artist, (track.genres || []).join(', '),
+      track.duration ? Math.round(track.duration) + 's' : '']
+      .filter(Boolean).join(' • ');
+    card.appendChild(meta);
+    [['trending', track.trending_song_clip], ['full', track.full_duration_song_clip]]
+      .filter(([, clip]) => clip && clip.song_clip_id)
+      .forEach(([clipType, clip]) => { clip = { ...clip, clip_type: clipType };
+      const row = document.createElement('div');
+      const label = document.createElement('div');
+      label.className = 'note';
+      label.textContent = (clip.clip_type === 'full' ? 'Full-duration clip' : 'Trending clip') +
+        (clip.duration ? ' • ' + Math.round(clip.duration) + 's' : '');
+      row.appendChild(label);
+      if (clip.preview_url){
+        const audio = document.createElement('audio');
+        audio.controls = true;
+        audio.preload = 'none';
+        audio.src = clip.preview_url;
+        row.appendChild(audio);
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn2 ghost2';
+      btn.textContent = 'Use this ' + (clip.clip_type === 'full' ? 'full clip' : 'trending clip');
+      btn.addEventListener('click', () => selectMusic(track, clip));
+      row.appendChild(btn);
+      card.appendChild(row);
+    });
+    box.appendChild(card);
+  });
+}
+async function searchMusic(){
+  const country = $('musicCountry').value.trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(country)){
+    setStatus($('musicStatus'), 'Country must be a two-letter code such as DE.', 'err');
+    return;
+  }
+  const params = new URLSearchParams({
+    country_code: country,
+    genre: $('musicGenre').value,
+    date_range: $('musicDateRange').value,
+    hide_phonk: $('musicHidePhonk').checked ? '1' : '0'
+  });
+  const q = $('musicQuery').value.trim();
+  if (q) params.set('q', q);
+  $('musicSearchBtn').disabled = true;
+  setStatus($('musicStatus'), 'Searching TikTok trending Commercial Music Library tracks…', '');
+  try {
+    log('GET /api/music/trending via backend proxy  (app-level discovery.cml.read -> GET /v2/discovery/cml/trending_list/; country ' + country + ', genre ' + $('musicGenre').value + ', window ' + $('musicDateRange').value + (q ? ', title/artist filter applied inside the returned trending list' : '') + ')');
+    const res = await fetchWithRetry(backendUrl('/api/music/trending') + '?' + params.toString(), undefined, 'GET /api/music/trending');
+    const data = await res.json().catch(() => ({}));
+    log('← HTTP ' + res.status + ' ' + JSON.stringify(data.error || {}));
+    if (!res.ok || (data.error && data.error.code && data.error.code !== 'ok')){
+      const msg = (typeof data.error === 'string' ? (data.detail || data.error)
+        : (data.error && data.error.message)) || ('HTTP ' + res.status);
+      throw new Error(msg);
+    }
+    renderMusicResults(data);
+  } catch (e){
+    $('musicResults').textContent = '';
+    setStatus($('musicStatus'), 'Music search unavailable: ' + e.message, 'err');
+    log('Music search failed: ' + e.message);
+  } finally {
+    $('musicSearchBtn').disabled = false;
+  }
+}
+
 function collectPostInfo(){
   const disclosure = $('disclosureToggle').checked;
   const postInfo = {
@@ -923,6 +1113,8 @@ function collectPostInfo(){
     brand_content_toggle: disclosure && $('brandContent').checked
   };
   postInfo.is_aigc = $('isAigc').checked;
+  if (selectedMusic)
+    postInfo.music_sound_info = { music_sound_id: selectedMusic.sound_id };
   const coverSec = parseFloat($('coverTimestamp').value);
   if ($('coverTimestamp').value.trim() && isFinite(coverSec) && coverSec >= 0)
     postInfo.video_cover_timestamp_ms = Math.round(coverSec * 1000);
@@ -968,6 +1160,8 @@ function directBlockers(ignoreInProgress){
   if (backendCapabilities && backendCapabilities.direct_post_audited === false &&
       $('privacySelect').value && $('privacySelect').value !== 'SELF_ONLY')
     blockers.push('ClipForge has not passed TikTok\'s Direct Post audit yet, so TikTok only allows private (Only me) Direct Posts from private accounts. Choose Only me for a test post, or use Draft mode.');
+  const mixBlocker = musicMixBlocker();
+  if (mixBlocker) blockers.push(mixBlocker);
   if (!$('rightsAck').checked)
     blockers.push('Tick the confirmation above the Post button (your content, music rights, accurate caption/disclosure).');
   if (uploadInProgress && !ignoreInProgress) blockers.push('An upload is already in progress.');
@@ -1030,6 +1224,12 @@ function updateDirectUi(){
     'Disclosure: ' + (!disclosure ? 'none — this post does not promote a brand, product or service'
       : [yourBrand ? 'Your brand' : null, branded ? 'Branded content' : null].filter(Boolean).join(' + ') || '(on, but nothing chosen yet)') +
       ($('disclosureLabel').textContent ? ' — ' + $('disclosureLabel').textContent : ''),
+    'TikTok music: ' + (selectedMusic
+      ? '"' + (selectedMusic.title || 'Untitled track') + '"' +
+        (selectedMusic.artist ? ' by ' + selectedMusic.artist : '') +
+        ' (' + (selectedMusic.clip_type === 'full' ? 'full clip' : 'trending clip') +
+        ', ' + selectedMusic.country + ') — attached only to this Direct Post'
+      : 'none selected (drafts cannot attach music)'),
     'AI-generated label: ' + ($('isAigc').checked ? 'yes' : 'no') +
       ' • Cover frame: ' + ($('coverTimestamp').value.trim() ? $('coverTimestamp').value.trim() + 's' : 'first frame')
   ];
@@ -1074,6 +1274,11 @@ $('refreshCreatorBtn').addEventListener('click', () => fetchCreatorInfo({resetSe
   .forEach(id => $(id).addEventListener('change', updateDirectUi));
 $('coverTimestamp').addEventListener('input', updateDirectUi);
 $('directPostBtn').addEventListener('click', () => performUpload('direct'));
+$('musicSearchBtn').addEventListener('click', searchMusic);
+$('musicQuery').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); searchMusic(); } });
+$('musicClearBtn').addEventListener('click', () => { clearSelectedMusic(true); updateDirectUi(); });
+['musicVolume','originalSoundVolume','musicStartSec','musicEndSec']
+  .forEach(id => $(id).addEventListener('input', updateDirectUi));
 $('videoPreview').addEventListener('loadedmetadata', noteVideoDuration);
 $('directPreview').addEventListener('loadedmetadata', noteVideoDuration);
 

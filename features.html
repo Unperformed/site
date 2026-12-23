@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="clipforge-version" content="2026.12.24-2">
+<meta name="clipforge-version" content="2026.12.24-3">
 <title>Features — ClipForge</title>
 <meta name="description" content="Features of ClipForge: draft uploads, audit-ready Direct Post after TikTok approval, your own analytics, full-quality files and minimal permissions.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2026.12.24-2">
-<link rel="apple-touch-icon" href="favicon.svg?v=2026.12.24-2">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2026.12.24-3">
+<link rel="apple-touch-icon" href="favicon.svg?v=2026.12.24-3">
 <link rel="manifest" href="site.webmanifest">
 <meta property="og:title" content="Features — ClipForge">
 <meta property="og:description" content="Features of ClipForge: draft uploads, full-quality files, secure TikTok sign-in and minimal permissions.">
 <meta property="og:image" content="https://unperformed.github.io/site/favicon.svg">
 <meta property="og:type" content="website">
-<link rel="stylesheet" href="style.css?v=2026.12.24-2">
+<link rel="stylesheet" href="style.css?v=2026.12.24-3">
 </head>
 <body>
 <header><div class="nav">
@@ -36,8 +36,9 @@
 <div class="card"><h3>Connected-account check</h3><p>Using <code>user.info.basic</code>, the app shows the display name and avatar of the connected account before an upload starts, preventing drafts landing on the wrong account.</p></div>
 <div class="card"><h3>Manual captions and covers</h3><p>With drafts, captions, hashtags, cover frames and posting time are all chosen by the creator in TikTok, just like any other post. The caption typed in ClipForge is kept copy-ready for pasting into the draft.</p></div>
 <div class="card"><h3>Direct Post (after TikTok approval + audit)</h3><p>Publish straight to your profile with settings you choose: fresh TikTok creator info, only the privacy levels TikTok offers your account and no preselected default, comment/Duet/Stitch off unless you turn them on (greyed out if disabled in your TikTok settings), duration checked against your account limit, commercial-content disclosure with TikTok's “Promotional content” / “Paid partnership” labels, and the Music Usage Confirmation declaration above an explicit Post button. Not live for public posting until TikTok approves <code>video.publish</code> and the audit passes; drafts remain available as a fallback.</p></div>
+<div class="card"><h3>Trending music search &amp; preview (Direct Post only)</h3><p>Once TikTok approves the app-level <code>discovery.cml.read</code> scope, search title or artist inside TikTok's current trending Commercial Music Library list (country defaults to DE, with genre and trending-window filters and phonk-matching tracks hidden by default), preview the trending or full-duration clip, and attach the selected pre-cleared track to a Direct Post. This is a trending list, not TikTok's full catalogue; famous songs appear only when TikTok returns them as trending and cleared for that region. Drafts cannot attach music — add sounds manually in the TikTok app instead. TikTok's Direct Post API accepts only the track ID, so ClipForge offers no fake volume/start/end controls that it cannot apply.</p></div>
 <div class="card"><h3>Your own analytics</h3><p>After TikTok approves <code>video.list</code> and <code>user.info.stats</code> and you reconnect to grant them, see your own public videos' views, likes, comments and shares plus follower/like/video totals. Until then the panel says so plainly instead of showing placeholder numbers.</p></div>
-<div class="card"><h3>Minimal permissions</h3><p>The standard connection requests only two scopes (<code>user.info.basic</code>, <code>video.upload</code>). Direct Post and analytics scopes are requested only through an explicit reconnect after TikTok approves them. The app has no access to messages or other users' content, and cannot publish on its own.</p></div>
+<div class="card"><h3>Minimal permissions</h3><p>The standard connection requests only two scopes (<code>user.info.basic</code>, <code>video.upload</code>). Direct Post and analytics scopes are requested only through an explicit reconnect after TikTok approves them; trending-music discovery is an app-level scope creators never grant. The app has no access to messages or other users' content, and cannot publish on its own.</p></div>
 <div class="card"><h3>Revocable at any time</h3><p>Access can be withdrawn instantly in TikTok's app-permission settings, which invalidates the stored token.</p></div>
 <div class="card"><h3>Designed for regular posting</h3><p>Many creators publish short-form videos every day, whatever their niche. A reliable desktop-to-TikTok path keeps that schedule sustainable without quality compromises.</p></div>
 </div>

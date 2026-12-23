@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="clipforge-version" content="2026.12.24-2">
+<meta name="clipforge-version" content="2026.12.24-3">
 <title>Privacy Policy — ClipForge</title>
 <meta name="description" content="Privacy Policy for ClipForge: what TikTok data is accessed, how it is used, and how to revoke access or request deletion.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2026.12.24-2">
-<link rel="apple-touch-icon" href="favicon.svg?v=2026.12.24-2">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2026.12.24-3">
+<link rel="apple-touch-icon" href="favicon.svg?v=2026.12.24-3">
 <link rel="manifest" href="site.webmanifest">
 <meta property="og:title" content="Privacy Policy — ClipForge">
 <meta property="og:description" content="Privacy Policy for ClipForge: what TikTok data is accessed, how it is used, and how to revoke access or request deletion.">
 <meta property="og:image" content="https://unperformed.github.io/site/favicon.svg">
 <meta property="og:type" content="website">
-<link rel="stylesheet" href="style.css?v=2026.12.24-2">
+<link rel="stylesheet" href="style.css?v=2026.12.24-3">
 </head>
 <body>
 <header><div class="nav">
@@ -36,16 +36,17 @@
 <ul>
 <li><code>video.publish</code> (Direct Post, additionally subject to TikTok's Direct Post audit before posts can be public): TikTok's creator-info response for your account — creator nickname and avatar, the privacy levels available to you, whether comments/Duet/Stitch are disabled in your settings, and your maximum video duration — plus the post metadata you enter and choose (caption/title, privacy level, interaction settings, commercial-content disclosure) for a post you start by pressing the Post button.</li>
 <li><code>video.list</code>: your own public videos and their titles, descriptions, cover/share links and view, like, comment and share counts, shown in the analytics panel.</li>
+<li><code>discovery.cml.read</code> (app-level, approved for ClipForge itself — you never grant it and it reads no account data): when you search for music in Direct Post mode, your search text and the country/genre/trending-window filters are sent to the ClipForge backend, which asks TikTok for its trending Commercial Music Library list and returns track titles, artists, genres, durations and preview links to your browser. If you select a track and press Post, that track's ID is sent to TikTok with the Direct Post. Music search is not attached to drafts, which cannot carry music. Search requests are rate-limited and trending results may be cached briefly on the backend; your searches are not used for advertising or profiling.</li>
 <li><code>user.info.stats</code>: your follower, following, total-like and public-video counts, shown in the analytics panel.</li>
 </ul>
 <h2>How we use it</h2>
-<p>Profile information is used only to confirm which account is connected before an upload or post. Creator-info data is loaded fresh when the Direct Post screen is shown and re-checked before posting, so the options match your current TikTok settings; it is not stored after the page session. Post metadata is sent to TikTok exactly as you chose it for that post. Analytics data is fetched only when you press the analytics load button, displayed to you, and not stored by us. Access tokens are used only to perform actions you initiate. Video files you select are transmitted to TikTok and are not stored by us after the upload completes. A caption typed for a draft stays in your browser tab for copy-paste and is not sent to TikTok; a caption typed for Direct Post is sent to TikTok as the post title.</p>
+<p>Profile information is used only to confirm which account is connected before an upload or post. Creator-info data is loaded fresh when the Direct Post screen is shown and re-checked before posting, so the options match your current TikTok settings; it is not stored after the page session. Post metadata is sent to TikTok exactly as you chose it for that post. Analytics data is fetched only when you press the analytics load button, displayed to you, and not stored by us. Music searches run only when you press the music search button; preview audio is streamed from TikTok's preview links. Access tokens are used only to perform actions you initiate. Video files you select are transmitted to TikTok and are not stored by us after the upload completes. A caption typed for a draft stays in your browser tab for copy-paste and is not sent to TikTok; a caption typed for Direct Post is sent to TikTok as the post title.</p>
 <h2>What we do not collect</h2>
 <p>We do not access your messages or other users' data, and analytics cover only the connected account's own public videos and profile totals. We do not use cookies for advertising or tracking on this website. ClipForge adds no watermarks, logos or promotional text to your videos.</p>
 <h2>Records we keep</h2>
 <p>To prevent duplicate uploads and diagnose failures, ClipForge may keep minimal operational records such as a hash of the selected file, upload or post status, publish ID, timestamps, chosen posting mode, and — for the optional persistent connection — an account hash and connection, token-refresh, wrong-account and revocation audit events. These records do not include your TikTok password, access or refresh token values, client secret, or upload URLs. Analytics figures are displayed in the web app and are not stored by us; if you use an export feature, the exported file is created for you and its handling is under your control.</p>
 <h2>Sharing</h2>
-<p>We do not sell, rent or share your data with third parties. Data is sent to TikTok as required to provide the draft upload, Direct Post and analytics functions you use, and to GitHub Pages and Cloudflare only as hosting and backend processors for delivering this site and proxying those calls. The ClipForge backend (a Cloudflare Worker) proxies these TikTok API calls because TikTok's API does not accept direct browser calls from this site.</p>
+<p>We do not sell, rent or share your data with third parties. Data is sent to TikTok as required to provide the draft upload, Direct Post, trending-music discovery and analytics functions you use, and to GitHub Pages and Cloudflare only as hosting and backend processors for delivering this site and proxying those calls. The ClipForge backend (a Cloudflare Worker) proxies these TikTok API calls because TikTok's API does not accept direct browser calls from this site.</p>
 <h2>Retention and deletion</h2>
 <p>Web-session tokens are kept only in your browser tab's session storage. If you separately set up the optional persistent connection, an encrypted refresh token is stored on the ClipForge backend so draft uploads can be authorized without reconnecting each time; it is kept only while that connection is active. You can revoke access at any time in TikTok under Settings → Security → Manage app permissions, which invalidates the tokens. If you set up the optional persistent connection, disconnecting in ClipForge also attempts to revoke the grant with TikTok and deletes the stored encrypted refresh-token record; revoking in TikTok alone invalidates the grant even if an encrypted record remains until deletion is requested or processed. To request deletion of any stored data, contact <a href="mailto:elegoideas@gmail.com">elegoideas@gmail.com</a> and we will delete it promptly.</p>
 <h2>Age and policy changes</h2>
