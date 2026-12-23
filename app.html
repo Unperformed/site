@@ -57,7 +57,7 @@ video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
 
 <details id="operatorSetup">
 <summary>Operator setup (app credentials)</summary>
-<p class="note">Self-hosted / review builds enter the TikTok app credentials here. They are kept only in this browser tab's session storage and are sent only to the ClipForge backend proxy, which forwards them to TikTok's official API (<code>open.tiktokapis.com</code>) to exchange the authorization code. The hosted production build performs this exchange on the ClipForge backend instead (see <code>backend/</code> in the source repository), so end users never see this section.</p>
+<p class="note">Optional fallback for self-hosted / review builds only — the hosted ClipForge backend already holds the app credentials as Worker secrets, so normally leave these empty and just click Connect. Self-hosted builds enter the TikTok app credentials here. They are kept only in this browser tab's session storage and are sent only to the ClipForge backend proxy, which forwards them to TikTok's official API (<code>open.tiktokapis.com</code>) to exchange the authorization code. The hosted production build performs this exchange on the ClipForge backend instead (see <code>backend/</code> in the source repository), so end users never see this section.</p>
 <label for="clientKey">TikTok client key</label>
 <input type="text" id="clientKey" autocomplete="off" placeholder="awxxxxxxxxxxxxxxxx">
 <label for="clientSecret">TikTok client secret</label>
@@ -133,7 +133,6 @@ function loadCreds(){
   const r = sessionStorage.getItem('cf_redirect_uri');
   if (r) $('redirectUri').value = r;
   $('uploadProxyUrl').value = sessionStorage.getItem('cf_upload_proxy_url') || '';
-  if (!$('clientKey').value) $('operatorSetup').open = true;
 }
 loadCreds();
 $('uploadProxyUrl').addEventListener('input', () => {
@@ -163,13 +162,30 @@ function backendProxy(){
 }
 function backendUrl(path){ return backendProxy().base + path; }
 
-$('connectBtn').addEventListener('click', () => {
+$('connectBtn').addEventListener('click', async () => {
   saveCreds();
-  const key = $('clientKey').value.trim();
-  if (!key || !$('clientSecret').value.trim()){
-    $('operatorSetup').open = true;
-    $('connectStatus').innerHTML = '<span class="err">Enter the app client key and secret in Operator setup first.</span>';
-    return;
+  let key = $('clientKey').value.trim();
+  const hasOperatorCreds = !!(key && $('clientSecret').value.trim());
+  if (!hasOperatorCreds){
+    // Hosted build: the Worker holds TIKTOK_CLIENT_KEY/SECRET as secrets.
+    // /api/config returns only the public client key (needed for the
+    // authorize URL); the secret never reaches the browser and the token
+    // exchange in callback.html sends no credentials, so the Worker uses
+    // its own secrets. Operator fields are only a self-hosted fallback.
+    try {
+      $('connectStatus').textContent = 'Checking backend configuration…';
+      const cfgRes = await fetch(backendUrl('/api/config'));
+      const cfg = await cfgRes.json().catch(() => ({}));
+      if (!cfgRes.ok || !cfg.configured || !cfg.client_key) throw new Error('backend not configured');
+      key = cfg.client_key;
+      sessionStorage.removeItem('cf_client_key');
+      sessionStorage.removeItem('cf_client_secret');
+      log('Backend is configured with its own TikTok credentials; no operator key/secret needed.');
+    } catch (e){
+      $('operatorSetup').open = true;
+      $('connectStatus').innerHTML = '<span class="err">Backend credentials are not available yet. Enter the app client key and secret in Operator setup, or deploy the updated Worker with its secrets configured.</span>';
+      return;
+    }
   }
   const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
   sessionStorage.setItem('cf_state', state);
