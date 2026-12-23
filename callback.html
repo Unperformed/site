@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Authorization callback — ClipForge</title>
 <meta name="description" content="TikTok authorization callback for ClipForge.">
-<meta name="clipforge-version" content="2026.12.24-1">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2026.12.24-1">
-<link rel="stylesheet" href="style.css?v=2026.12.24-1">
+<meta name="clipforge-version" content="2026.12.24-2">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2026.12.24-2">
+<link rel="stylesheet" href="style.css?v=2026.12.24-2">
 <style>
 .cb{max-width:720px;margin:auto;padding:56px 24px 72px}
 .panel{border:1px solid #e6e6ef;border-radius:18px;padding:28px;background:#fafafc}
@@ -24,7 +24,7 @@ code{background:#f0f0f6;padding:2px 7px;border-radius:5px}
 <a class="brand" href="index.html"><img src="favicon.svg" alt="ClipForge app icon" width="40" height="40">ClipForge</a>
 <nav>
 <a href="index.html">Home</a>
-<a href="app.html?v=2026.12.24-1">Open app</a>
+<a href="app.html?v=2026.12.24-2">Open app</a>
 <a href="features.html">Features</a>
 <a href="how-it-works.html">How it works</a>
 <a href="privacy.html">Privacy Policy</a>
@@ -46,7 +46,7 @@ code{background:#f0f0f6;padding:2px 7px;border-radius:5px}
 <button class="btn" id="copyCodeBtn" type="button">Copy callback URL for the terminal</button>
 <p id="copyStatus" style="color:#55556e"></p>
 </div>
-<a class="btn" href="app.html?v=2026.12.24-1" id="backBtn" style="display:none">Continue to ClipForge</a>
+<a class="btn" href="app.html?v=2026.12.24-2" id="backBtn" style="display:none">Continue to ClipForge</a>
 </div>
 </div>
 <footer><div class="foot">
@@ -190,7 +190,7 @@ function fail(id,msg){ const e=$(id); e.classList.add('fail'); e.querySelector('
     $('msg').textContent = 'Connected and verified as ' + (user.display_name || 'your TikTok account') + '.';
     done('s3'); done('s4');
     $('backBtn').style.display = 'inline-block';
-    setTimeout(() => { location.href = 'app.html?v=2026.12.24-1#connected'; }, 1800);
+    setTimeout(() => { location.href = 'app.html?v=2026.12.24-2#connected'; }, 1800);
   } catch (e){ fail('s2', e.message); }
 })();
 </script>

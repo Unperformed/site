@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Open ClipForge — Connect TikTok, upload a draft or Direct Post</title>
 <meta name="description" content="ClipForge web app: connect your TikTok account with Login Kit, upload a finished video to your own TikTok inbox as a draft, or — once TikTok approves Direct Post — post it directly with privacy, interaction and disclosure controls you choose.">
-<meta name="clipforge-version" content="2026.12.24-1">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2026.12.24-1">
-<link rel="stylesheet" href="style.css?v=2026.12.24-1">
+<meta name="clipforge-version" content="2026.12.24-2">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2026.12.24-2">
+<link rel="stylesheet" href="style.css?v=2026.12.24-2">
 <style>
 .appwrap{max-width:880px;margin:auto;padding:48px 24px 72px}
 .panel{border:1px solid #e6e6ef;border-radius:18px;padding:28px;background:#fafafc;margin-bottom:22px}
@@ -62,7 +62,7 @@ table.analytics th,table.analytics td{border-bottom:1px solid #e6e6ef;padding:8p
 <a class="brand" href="index.html"><img src="favicon.svg" alt="ClipForge app icon" width="40" height="40">ClipForge</a>
 <nav>
 <a href="index.html">Home</a>
-<a href="app.html?v=2026.12.24-1">Open app</a>
+<a href="app.html?v=2026.12.24-2">Open app</a>
 <a href="features.html">Features</a>
 <a href="how-it-works.html">How it works</a>
 <a href="privacy.html">Privacy Policy</a>
@@ -83,9 +83,9 @@ table.analytics th,table.analytics td{border-bottom:1px solid #e6e6ef;padding:8p
 (<span class="scope">video.publish</span> to post directly, <span class="scope">video.list</span> to read your public videos' view/like/comment/share counts, and
 <span class="scope">user.info.stats</span> for follower/like/video totals). Those scopes are <strong>not live until TikTok approves them and the Direct Post audit passes</strong>, so the standard Connect button does not request them — requesting unapproved scopes would break sign-in. After TikTok approval, reconnect with the upgrade button below to grant them; your existing draft connection keeps working until you do. If TikTok rejects the upgrade because approval is still pending, simply reconnect with the standard button and keep using drafts.</p>
 
-<details id="operatorSetup">
+<details id="operatorSetup" hidden>
 <summary>Operator setup (app credentials)</summary>
-<p class="note">Optional fallback for self-hosted / review builds only — the hosted ClipForge backend already holds the app credentials as Worker secrets, so normally leave these empty and just click Connect. Self-hosted builds enter the TikTok app credentials here. They are kept only in this browser tab's session storage and are sent only to the ClipForge backend proxy, which forwards them to TikTok's official API (<code>open.tiktokapis.com</code>) to exchange the authorization code. The hosted production build performs this exchange on the ClipForge backend instead (see <code>backend/</code> in the source repository), so end users never see this section.</p>
+<p class="note">Optional fallback for self-hosted / review builds only — the hosted ClipForge backend already holds the app credentials as Worker secrets, so normally leave these empty and just click Connect. Self-hosted builds enter the TikTok app credentials here. They are kept only in this browser tab's session storage and are sent only to the ClipForge backend proxy, which forwards them to TikTok's official API (<code>open.tiktokapis.com</code>) to exchange the authorization code. The hosted production build performs this exchange on the ClipForge backend instead (see <code>backend/</code> in the source repository), so end users never see this section; it is shown only when the page is opened with <code>?operator=1</code> for self-hosted or review builds.</p>
 <label for="clientKey">TikTok client key</label>
 <input type="text" id="clientKey" autocomplete="off" placeholder="awxxxxxxxxxxxxxxxx">
 <label for="clientSecret">TikTok client secret</label>
@@ -236,7 +236,7 @@ table.analytics th,table.analytics td{border-bottom:1px solid #e6e6ef;padding:8p
 <section class="panel">
 <h2>Activity log</h2>
 <p class="note">Every TikTok API call ClipForge makes is listed here. Tokens and secrets are never shown.</p>
-<div id="log">ClipForge ready. App version 2026.12.24-1.</div>
+<div id="log">ClipForge ready. App version 2026.12.24-2.</div>
 </section>
 </div>
 
@@ -255,7 +255,7 @@ function log(msg){
   el.textContent += '\n[' + t + '] ' + msg;
   el.scrollTop = el.scrollHeight;
 }
-const APP_VERSION = '2026.12.24-1';
+const APP_VERSION = '2026.12.24-2';
 let accountVerified = false;
 let uploadInProgress = false;
 // Direct Post / analytics state. creatorInfo is only ever the latest
@@ -380,7 +380,15 @@ function loadCreds(){
   if (r) $('redirectUri').value = r;
   $('uploadProxyUrl').value = sessionStorage.getItem('cf_upload_proxy_url') || '';
 }
+const OPERATOR_MODE = new URLSearchParams(location.search).get('operator') === '1';
+if (OPERATOR_MODE) $('operatorSetup').hidden = false;
+else {
+  sessionStorage.removeItem('cf_client_key');
+  sessionStorage.removeItem('cf_client_secret');
+  sessionStorage.removeItem('cf_upload_proxy_url');
+}
 loadCreds();
+if (!OPERATOR_MODE) { $('clientKey').value=''; $('clientSecret').value=''; $('uploadProxyUrl').value=''; }
 $('captionInput').value = sessionStorage.getItem('cf_caption') || '';
 $('captionInput').addEventListener('input', updateCaptionUi);
 updateCaptionUi();
@@ -434,8 +442,8 @@ async function startConnect(requestedScopes, upgrade){
       sessionStorage.removeItem('cf_client_secret');
       log('Backend is configured with its own TikTok credentials; no operator key/secret needed.' + (cfg.version ? ' Backend version ' + cfg.version + '.' : ''));
     } catch (e){
-      $('operatorSetup').open = true;
-      $('connectStatus').innerHTML = '<span class="err">Backend credentials are not available yet. Enter the app client key and secret in Operator setup, or deploy the updated Worker with its secrets configured.</span>';
+      if (OPERATOR_MODE) { $('operatorSetup').hidden = false; $('operatorSetup').open = true; }
+      $('connectStatus').innerHTML = '<span class="err">ClipForge backend is temporarily unavailable. Please try again later' + (OPERATOR_MODE ? ', or enter the app client key and secret in Operator setup for this self-hosted build.' : '.') + '</span>';
       return;
     }
   }

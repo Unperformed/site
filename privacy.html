@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clipforge-version" content="2026.12.24-2">
 <title>Privacy Policy — ClipForge</title>
 <meta name="description" content="Privacy Policy for ClipForge: what TikTok data is accessed, how it is used, and how to revoke access or request deletion.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="apple-touch-icon" href="favicon.svg">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2026.12.24-2">
+<link rel="apple-touch-icon" href="favicon.svg?v=2026.12.24-2">
 <link rel="manifest" href="site.webmanifest">
 <meta property="og:title" content="Privacy Policy — ClipForge">
 <meta property="og:description" content="Privacy Policy for ClipForge: what TikTok data is accessed, how it is used, and how to revoke access or request deletion.">
 <meta property="og:image" content="https://unperformed.github.io/site/favicon.svg">
 <meta property="og:type" content="website">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2026.12.24-2">
 </head>
 <body>
 <header><div class="nav">
@@ -28,7 +29,7 @@
 <main class="narrow">
 <h2>Privacy Policy</h2>
 <p>Last updated: 24 December 2026.</p>
-<p>This policy explains what data ClipForge ("the app") accesses when you connect your TikTok account, why, and how you can remove it.</p>
+<p>This policy explains what data ClipForge ("the app") accesses when you connect your TikTok account, why, and how you can remove it. ClipForge is operated by the ClipForge operator, contactable at <a href="mailto:elegoideas@gmail.com">elegoideas@gmail.com</a>. ClipForge is an independent tool and is not affiliated with, endorsed by, or sponsored by TikTok. The website is hosted on GitHub Pages and the backend runs on Cloudflare Workers; those providers process ordinary web-request and API-proxy traffic needed to deliver the service.</p>
 <h2>What we collect</h2>
 <p>When you authorize the app with TikTok Login Kit, we receive your basic TikTok profile information (open ID, display name and avatar) via the <code>user.info.basic</code> scope, and an access token used to upload videos you select to your TikTok inbox via the <code>video.upload</code> scope. The standard connection requests only those two scopes.</p>
 <p>Three further scopes are used only after TikTok approves them for ClipForge and you explicitly reconnect to grant them on TikTok's authorization page:</p>
@@ -41,10 +42,14 @@
 <p>Profile information is used only to confirm which account is connected before an upload or post. Creator-info data is loaded fresh when the Direct Post screen is shown and re-checked before posting, so the options match your current TikTok settings; it is not stored after the page session. Post metadata is sent to TikTok exactly as you chose it for that post. Analytics data is fetched only when you press the analytics load button, displayed to you, and not stored by us. Access tokens are used only to perform actions you initiate. Video files you select are transmitted to TikTok and are not stored by us after the upload completes. A caption typed for a draft stays in your browser tab for copy-paste and is not sent to TikTok; a caption typed for Direct Post is sent to TikTok as the post title.</p>
 <h2>What we do not collect</h2>
 <p>We do not access your messages or other users' data, and analytics cover only the connected account's own public videos and profile totals. We do not use cookies for advertising or tracking on this website. ClipForge adds no watermarks, logos or promotional text to your videos.</p>
+<h2>Records we keep</h2>
+<p>To prevent duplicate uploads and diagnose failures, ClipForge may keep minimal operational records such as a hash of the selected file, upload or post status, publish ID, timestamps, chosen posting mode, and — for the optional persistent connection — an account hash and connection, token-refresh, wrong-account and revocation audit events. These records do not include your TikTok password, access or refresh token values, client secret, or upload URLs. Analytics figures are displayed in the web app and are not stored by us; if you use an export feature, the exported file is created for you and its handling is under your control.</p>
 <h2>Sharing</h2>
-<p>We do not sell, rent or share your data with third parties. Data is sent only to TikTok as required to provide the draft upload, Direct Post and analytics functions you use. The ClipForge backend (a Cloudflare Worker) proxies these TikTok API calls because TikTok's API does not accept direct browser calls from this site.</p>
+<p>We do not sell, rent or share your data with third parties. Data is sent to TikTok as required to provide the draft upload, Direct Post and analytics functions you use, and to GitHub Pages and Cloudflare only as hosting and backend processors for delivering this site and proxying those calls. The ClipForge backend (a Cloudflare Worker) proxies these TikTok API calls because TikTok's API does not accept direct browser calls from this site.</p>
 <h2>Retention and deletion</h2>
-<p>Web-session tokens are kept only in your browser tab's session storage. If you separately set up the optional persistent connection, an encrypted refresh token is stored on the ClipForge backend so draft uploads can be authorized without reconnecting each time; it is kept only while that connection is active. You can revoke access at any time in TikTok under Settings → Security → Manage app permissions, which invalidates the tokens. To request deletion of any stored data, contact <a href="mailto:elegoideas@gmail.com">elegoideas@gmail.com</a> and we will delete it promptly.</p>
+<p>Web-session tokens are kept only in your browser tab's session storage. If you separately set up the optional persistent connection, an encrypted refresh token is stored on the ClipForge backend so draft uploads can be authorized without reconnecting each time; it is kept only while that connection is active. You can revoke access at any time in TikTok under Settings → Security → Manage app permissions, which invalidates the tokens. If you set up the optional persistent connection, disconnecting in ClipForge also attempts to revoke the grant with TikTok and deletes the stored encrypted refresh-token record; revoking in TikTok alone invalidates the grant even if an encrypted record remains until deletion is requested or processed. To request deletion of any stored data, contact <a href="mailto:elegoideas@gmail.com">elegoideas@gmail.com</a> and we will delete it promptly.</p>
+<h2>Age and policy changes</h2>
+<p>ClipForge is intended for people who are old enough to use TikTok and authorize third-party apps under TikTok's terms and applicable law. If this policy changes, the updated version and date will be posted on this page; material changes to data use will not be applied to a new TikTok scope until you review and grant that scope on TikTok's authorization page.</p>
 <h2>Contact</h2>
 <p>For privacy questions, email <a href="mailto:elegoideas@gmail.com">elegoideas@gmail.com</a>.</p>
 </main>
