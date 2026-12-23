@@ -1,6 +1,6 @@
-# ClipPilot
+# ClipForge
 
-Website for ClipPilot, a public tool for any TikTok creator that uploads finished videos to the creator's own TikTok inbox as drafts via TikTok's Content Posting API.
+Website for ClipForge, a public tool for any TikTok creator that uploads finished videos to the creator's own TikTok inbox as drafts via TikTok's Content Posting API.
 
 Live at https://unperformed.github.io/site/
 
