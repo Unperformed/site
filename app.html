@@ -64,6 +64,9 @@ video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
 <input type="password" id="clientSecret" autocomplete="off" placeholder="••••••••••••••••">
 <label for="redirectUri">Redirect URI (must match the TikTok app configuration)</label>
 <input type="url" id="redirectUri" value="https://unperformed.github.io/site/callback.html">
+<label for="uploadProxyUrl">Upload proxy URL (optional)</label>
+<input type="url" id="uploadProxyUrl" autocomplete="off" placeholder="https://your-worker.workers.dev">
+<p class="note">TikTok's chunk upload address does not accept direct browser uploads from this site (CORS), so chunk uploads should go through your own ClipForge upload proxy. Enter the proxy base URL only — chunks are sent to <code>&lt;base&gt;/api/upload/chunk</code>. Leave empty to attempt a direct upload. Kept only in this browser tab's session storage.</p>
 </details>
 
 <button class="btn2" id="connectBtn">Connect with TikTok</button>
@@ -123,15 +126,37 @@ function saveCreds(){
   sessionStorage.setItem('cf_client_key', $('clientKey').value.trim());
   sessionStorage.setItem('cf_client_secret', $('clientSecret').value.trim());
   sessionStorage.setItem('cf_redirect_uri', $('redirectUri').value.trim());
+  sessionStorage.setItem('cf_upload_proxy_url', $('uploadProxyUrl').value.trim());
 }
 function loadCreds(){
   $('clientKey').value = sessionStorage.getItem('cf_client_key') || '';
   $('clientSecret').value = sessionStorage.getItem('cf_client_secret') || '';
   const r = sessionStorage.getItem('cf_redirect_uri');
   if (r) $('redirectUri').value = r;
+  $('uploadProxyUrl').value = sessionStorage.getItem('cf_upload_proxy_url') || '';
   if (!$('clientKey').value) $('operatorSetup').open = true;
 }
 loadCreds();
+$('uploadProxyUrl').addEventListener('input', () => {
+  sessionStorage.setItem('cf_upload_proxy_url', $('uploadProxyUrl').value.trim());
+});
+// Returns { endpoint, origin } for the configured upload proxy, or null when
+// unset (direct upload). Throws a clear error for a malformed proxy URL.
+// The TikTok upload_url itself is never logged anywhere.
+function uploadProxy(){
+  const raw = $('uploadProxyUrl').value.trim();
+  if (!raw) return null;
+  let u;
+  try { u = new URL(raw); } catch (e) {
+    throw new Error('Upload proxy URL is not a valid URL. Enter the proxy base URL, for example https://your-worker.workers.dev, in Operator setup.');
+  }
+  const localDev = (u.hostname === 'localhost' || u.hostname === '127.0.0.1');
+  if (u.protocol !== 'https:' && !(localDev && u.protocol === 'http:'))
+    throw new Error('Upload proxy URL must start with https:// (http:// is only allowed for localhost). Fix it in Operator setup.');
+  const base = raw.replace(/\/+$/, '');
+  const endpoint = base.endsWith('/api/upload/chunk') ? base : base + '/api/upload/chunk';
+  return { endpoint: endpoint, origin: u.origin };
+}
 
 $('connectBtn').addEventListener('click', () => {
   saveCreds();
@@ -206,6 +231,10 @@ $('uploadBtn').addEventListener('click', async () => {
   const bar = $('uploadProgress');
   bar.style.display = 'block'; bar.value = 0;
   try {
+    sessionStorage.setItem('cf_upload_proxy_url', $('uploadProxyUrl').value.trim());
+    const proxy = uploadProxy();
+    if (proxy) log('Chunk uploads will go via upload proxy at ' + proxy.origin + ' (PUT /api/upload/chunk; the TikTok upload address is passed in a header and never logged).');
+    else log('No upload proxy URL set — attempting direct browser upload to TikTok (this can be blocked by CORS).');
     // Chunk rules: 5–64 MB chunks; files under 5 MB upload as a single chunk.
     // Official chunk rules: 5-64 MB chunks, total_chunk_count = floor(size/chunk),
     // remainder rides on the final chunk; files <=64 MB go as a single chunk.
@@ -235,16 +264,30 @@ $('uploadBtn').addEventListener('click', async () => {
       const end = (i === totalChunks - 1) ? file.size : start + chunkSize;
       const blob = file.slice(start, end);
       $('uploadStatus').textContent = 'Uploading chunk ' + (i+1) + ' of ' + totalChunks + '…';
-      const putRes = await fetch(init.data.upload_url, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': file.type || 'video/mp4',
-          'Content-Length': String(end - start),
-          'Content-Range': 'bytes ' + start + '-' + (end - 1) + '/' + file.size
-        },
-        body: blob
-      });
-      log('PUT chunk ' + (i+1) + '/' + totalChunks + ' (' + start + '-' + (end-1) + ') ← HTTP ' + putRes.status);
+      const chunkHeaders = {
+        'Content-Type': file.type || 'video/mp4',
+        'Content-Range': 'bytes ' + start + '-' + (end - 1) + '/' + file.size
+      };
+      let putRes;
+      try {
+        if (proxy){
+          // Proxy contract: PUT {PROXY_BASE}/api/upload/chunk with the TikTok
+          // upload_url in X-Upload-Url; Content-Type/Content-Range and the
+          // chunk body are forwarded, and the proxy returns TikTok's status.
+          chunkHeaders['X-Upload-Url'] = init.data.upload_url;
+          putRes = await fetch(proxy.endpoint, { method: 'PUT', headers: chunkHeaders, body: blob });
+        } else {
+          chunkHeaders['Content-Length'] = String(end - start);
+          putRes = await fetch(init.data.upload_url, { method: 'PUT', headers: chunkHeaders, body: blob });
+        }
+      } catch (netErr){
+        if (netErr instanceof TypeError && !proxy)
+          throw new Error('Direct browser upload to TikTok was blocked (likely CORS — TikTok\'s upload address does not allow uploads straight from this site). Open "Operator setup" in step 1, set "Upload proxy URL (optional)" to your deployed ClipForge upload proxy base URL (for example https://your-worker.workers.dev), then click Upload again.');
+        if (netErr instanceof TypeError && proxy)
+          throw new Error('Upload proxy request failed before reaching TikTok (network error or CORS on the proxy). Check that the Upload proxy URL in Operator setup is correct, the proxy is deployed, and it allows requests from this site, then click Upload again.');
+        throw netErr;
+      }
+      log('PUT chunk ' + (i+1) + '/' + totalChunks + ' (' + start + '-' + (end-1) + ')' + (proxy ? ' via upload proxy' : ' direct') + ' ← HTTP ' + putRes.status);
       if (!(putRes.status === 201 || putRes.status === 206 || putRes.ok))
         throw new Error('Chunk ' + (i+1) + ' failed with HTTP ' + putRes.status);
       bar.value = Math.round(((i+1) / totalChunks) * 100);
