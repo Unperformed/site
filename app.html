@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open ClipForge — Connect TikTok and upload a draft</title>
+<meta name="description" content="ClipForge web app: connect your TikTok account with Login Kit and upload a finished video to your own TikTok inbox as a draft.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+<style>
+.appwrap{max-width:880px;margin:auto;padding:48px 24px 72px}
+.panel{border:1px solid #e6e6ef;border-radius:18px;padding:28px;background:#fafafc;margin-bottom:22px}
+.panel h2{margin:0 0 8px;font-size:1.45rem}
+.stepnum{display:inline-flex;width:30px;height:30px;border-radius:50%;background:#ff0050;color:#fff;font-weight:800;align-items:center;justify-content:center;margin-right:10px;vertical-align:-7px}
+label{display:block;font-weight:700;margin:16px 0 6px}
+input[type=text],input[type=password],input[type=url]{width:100%;padding:12px 14px;border:1px solid #cfcfe0;border-radius:10px;font-size:1rem;font-family:ui-monospace,Menlo,monospace}
+input[type=file]{margin:14px 0;font-size:1rem}
+.btn2{display:inline-block;margin:18px 8px 0 0;padding:13px 26px;border-radius:999px;background:#ff0050;color:#fff;font-weight:700;border:0;cursor:pointer;font-size:1rem}
+.btn2:disabled{background:#c9c9d6;cursor:not-allowed}
+.btn2.ghost2{background:#fff;color:#16161f;border:2px solid #55556e}
+.note{color:#55556e;font-size:.94rem}
+.profile{display:none;align-items:center;gap:16px;margin-top:16px;background:#fff;border:1px solid #e6e6ef;border-radius:14px;padding:16px}
+.profile img{width:64px;height:64px;border-radius:50%}
+.profile b{font-size:1.15rem}
+.badge{display:inline-block;background:#e8f9ef;color:#087a3d;border:1px solid #b8e8cb;border-radius:999px;padding:2px 10px;font-weight:700;font-size:.85rem;margin-left:8px}
+.scope{font-family:ui-monospace,Menlo,monospace;background:#f0f0f6;border-radius:5px;padding:2px 7px;font-size:.9em}
+progress{width:100%;height:18px;margin-top:14px;display:none}
+#log{background:#0a0a12;color:#d8f3dc;border-radius:14px;padding:18px;font-family:ui-monospace,Menlo,monospace;font-size:.88rem;white-space:pre-wrap;word-break:break-word;min-height:90px;max-height:340px;overflow:auto}
+.ok{color:#087a3d;font-weight:700}.err{color:#c4003a;font-weight:700}
+details{margin-top:10px}summary{cursor:pointer;font-weight:700}
+video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
+.success{display:none;background:#e8f9ef;border:1px solid #b8e8cb;border-radius:14px;padding:18px;margin-top:16px}
+</style>
+</head>
+<body>
+<header><div class="nav">
+<a class="brand" href="index.html"><img src="favicon.svg" alt="ClipForge app icon" width="40" height="40">ClipForge</a>
+<nav>
+<a href="index.html">Home</a>
+<a href="app.html">Open app</a>
+<a href="features.html">Features</a>
+<a href="how-it-works.html">How it works</a>
+<a href="privacy.html">Privacy Policy</a>
+<a href="terms.html">Terms of Service</a>
+<a href="contact.html">Contact</a>
+</nav></div></header>
+
+<div class="appwrap">
+<h1>ClipForge web app</h1>
+<p class="lead">Connect your own TikTok account, confirm it is the right account, then upload a finished video straight into your TikTok inbox as a private draft. Nothing is published automatically — you review and post it yourself in the TikTok app.</p>
+
+<section class="panel" id="connectPanel">
+<h2><span class="stepnum">1</span>Connect your TikTok account</h2>
+<p>Authorization happens on TikTok's own Login Kit page. ClipForge requests only two scopes:
+<span class="scope">user.info.basic</span> to show which account is connected, and
+<span class="scope">video.upload</span> to send your selected video to your inbox as a draft.</p>
+
+<details id="operatorSetup">
+<summary>Operator setup (app credentials)</summary>
+<p class="note">Self-hosted / review builds enter the TikTok app credentials here. They are kept only in this browser tab's session storage and are sent only to TikTok's official API (<code>open.tiktokapis.com</code>) to exchange the authorization code. The hosted production build performs this exchange on the ClipForge backend instead (see <code>backend/</code> in the source repository), so end users never see this section.</p>
+<label for="clientKey">TikTok client key</label>
+<input type="text" id="clientKey" autocomplete="off" placeholder="awxxxxxxxxxxxxxxxx">
+<label for="clientSecret">TikTok client secret</label>
+<input type="password" id="clientSecret" autocomplete="off" placeholder="••••••••••••••••">
+<label for="redirectUri">Redirect URI (must match the TikTok app configuration)</label>
+<input type="url" id="redirectUri" value="https://unperformed.github.io/site/callback.html">
+</details>
+
+<button class="btn2" id="connectBtn">Connect with TikTok</button>
+<button class="btn2 ghost2" id="disconnectBtn" style="display:none">Disconnect</button>
+<p id="connectStatus" class="note"></p>
+
+<div class="profile" id="profileBox">
+<img id="profileAvatar" alt="Connected TikTok profile picture">
+<div>
+<b id="profileName"></b><span class="badge">Connected</span>
+<div class="note" id="profileMeta"></div>
+<div class="note">Scopes granted: <span class="scope" id="profileScopes"></span></div>
+</div>
+</div>
+</section>
+
+<section class="panel" id="uploadPanel">
+<h2><span class="stepnum">2</span>Choose a finished video</h2>
+<p>Select a video file you created and edited yourself (MP4, MOV or WebM). It will be uploaded to the connected account's TikTok inbox as a draft using the Content Posting API <span class="scope">video.upload</span> scope.</p>
+<input type="file" id="videoFile" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm">
+<div><video id="videoPreview" controls muted playsinline></video></div>
+<p class="note" id="fileMeta"></p>
+<button class="btn2" id="uploadBtn" disabled>Upload to my TikTok drafts</button>
+<progress id="uploadProgress" value="0" max="100"></progress>
+<p id="uploadStatus" class="note"></p>
+<div class="success" id="successBox">
+<b>Draft sent to your TikTok inbox.</b>
+<p class="note" id="successMeta"></p>
+<p>Open TikTok on your phone, go to your inbox notifications, open the draft, add your caption and cover, and publish it manually when you are ready.</p>
+</div>
+</section>
+
+<section class="panel">
+<h2>Activity log</h2>
+<p class="note">Every TikTok API call ClipForge makes is listed here. Tokens and secrets are never shown.</p>
+<div id="log">ClipForge ready.</div>
+</section>
+</div>
+
+<footer><div class="foot">
+<a class="brand" href="index.html"><img src="favicon.svg" alt="ClipForge app icon" width="40" height="40">ClipForge</a>
+<div><a href="features.html">Features</a><a href="how-it-works.html">How it works</a><a href="contact.html">Contact</a></div>
+<div><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></div>
+<p>A public tool for any TikTok creator for sending finished videos to the creator's own TikTok inbox as drafts.<br><br>Contact: <a href="mailto:elegoideas@gmail.com" style="display:inline">elegoideas@gmail.com</a><br>© 2026 ClipForge</p>
+</div></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const API = 'https://open.tiktokapis.com';
+function log(msg){
+  const el = $('log');
+  const t = new Date().toLocaleTimeString();
+  el.textContent += '\n[' + t + '] ' + msg;
+  el.scrollTop = el.scrollHeight;
+}
+function saveCreds(){
+  sessionStorage.setItem('cf_client_key', $('clientKey').value.trim());
+  sessionStorage.setItem('cf_client_secret', $('clientSecret').value.trim());
+  sessionStorage.setItem('cf_redirect_uri', $('redirectUri').value.trim());
+}
+function loadCreds(){
+  $('clientKey').value = sessionStorage.getItem('cf_client_key') || '';
+  $('clientSecret').value = sessionStorage.getItem('cf_client_secret') || '';
+  const r = sessionStorage.getItem('cf_redirect_uri');
+  if (r) $('redirectUri').value = r;
+  if (!$('clientKey').value) $('operatorSetup').open = true;
+}
+loadCreds();
+
+$('connectBtn').addEventListener('click', () => {
+  saveCreds();
+  const key = $('clientKey').value.trim();
+  if (!key || !$('clientSecret').value.trim()){
+    $('operatorSetup').open = true;
+    $('connectStatus').innerHTML = '<span class="err">Enter the app client key and secret in Operator setup first.</span>';
+    return;
+  }
+  const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  sessionStorage.setItem('cf_state', state);
+  const params = new URLSearchParams({
+    client_key: key,
+    scope: 'user.info.basic,video.upload',
+    response_type: 'code',
+    redirect_uri: $('redirectUri').value.trim(),
+    state: state,
+    disable_auto_auth: '1'
+  });
+  const url = 'https://www.tiktok.com/v2/auth/authorize/?' + params.toString();
+  log('Redirecting to TikTok Login Kit authorization (scopes: user.info.basic, video.upload)…');
+  location.href = url;
+});
+
+$('disconnectBtn').addEventListener('click', () => {
+  ['cf_access_token','cf_open_id','cf_scope','cf_display_name','cf_avatar'].forEach(k => sessionStorage.removeItem(k));
+  location.reload();
+});
+
+async function fetchProfile(){
+  const token = sessionStorage.getItem('cf_access_token');
+  if (!token) return false;
+  log('GET /v2/user/info/?fields=open_id,union_id,avatar_url,display_name  (user.info.basic)');
+  const res = await fetch(API + '/v2/user/info/?fields=open_id,union_id,avatar_url,display_name', {
+    headers: { 'Authorization': 'Bearer ' + token }
+  });
+  const data = await res.json().catch(() => ({}));
+  log('← HTTP ' + res.status + ' ' + JSON.stringify(data.error || {}));
+  const user = data.data && data.data.user;
+  if (!user){ $('connectStatus').innerHTML = '<span class="err">Could not load the connected profile. Please reconnect.</span>'; return false; }
+  $('profileBox').style.display = 'flex';
+  $('profileAvatar').src = user.avatar_url || 'favicon.svg';
+  $('profileName').textContent = user.display_name || 'TikTok creator';
+  $('profileMeta').textContent = 'open_id: ' + String(user.open_id || '').slice(0,8) + '…  •  Drafts will go to this account.';
+  $('profileScopes').textContent = sessionStorage.getItem('cf_scope') || 'user.info.basic,video.upload';
+  $('connectStatus').innerHTML = '<span class="ok">Connected. Confirm this is your account, then choose a video below.</span>';
+  $('disconnectBtn').style.display = 'inline-block';
+  $('uploadBtn').disabled = !$('videoFile').files.length;
+  log('Connected account confirmed: ' + (user.display_name || '(no display name)'));
+  return true;
+}
+
+$('videoFile').addEventListener('change', () => {
+  const f = $('videoFile').files[0];
+  if (!f) return;
+  $('fileMeta').textContent = f.name + ' • ' + (f.size/1048576).toFixed(2) + ' MB • ' + (f.type || 'video');
+  const v = $('videoPreview');
+  v.src = URL.createObjectURL(f);
+  v.style.display = 'block';
+  $('uploadBtn').disabled = !sessionStorage.getItem('cf_access_token');
+  if (!sessionStorage.getItem('cf_access_token'))
+    $('uploadStatus').textContent = 'Connect your TikTok account in step 1 before uploading.';
+  log('Selected video: ' + f.name + ' (' + f.size + ' bytes)');
+});
+
+$('uploadBtn').addEventListener('click', async () => {
+  const token = sessionStorage.getItem('cf_access_token');
+  const file = $('videoFile').files[0];
+  if (!token || !file) return;
+  $('uploadBtn').disabled = true;
+  $('successBox').style.display = 'none';
+  const bar = $('uploadProgress');
+  bar.style.display = 'block'; bar.value = 0;
+  try {
+    // Chunk rules: 5–64 MB chunks; files under 5 MB upload as a single chunk.
+    // Official chunk rules: 5-64 MB chunks, total_chunk_count = floor(size/chunk),
+    // remainder rides on the final chunk; files <=64 MB go as a single chunk.
+    let chunkSize, totalChunks;
+    if (file.size <= 64 * 1024 * 1024){ chunkSize = file.size; totalChunks = 1; }
+    else { chunkSize = 10 * 1000 * 1000; totalChunks = Math.floor(file.size / chunkSize); }
+    log('POST /v2/post/publish/inbox/video/init/  (video.upload, FILE_UPLOAD, ' + totalChunks + ' chunk(s))');
+    $('uploadStatus').textContent = 'Initializing upload with TikTok…';
+    const initRes = await fetch(API + '/v2/post/publish/inbox/video/init/', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json; charset=UTF-8' },
+      body: JSON.stringify({ source_info: {
+        source: 'FILE_UPLOAD',
+        video_size: file.size,
+        chunk_size: chunkSize,
+        total_chunk_count: totalChunks
+      }})
+    });
+    const init = await initRes.json().catch(() => ({}));
+    log('← HTTP ' + initRes.status + ' ' + JSON.stringify(init.error || {}));
+    if (!init.data || !init.data.upload_url)
+      throw new Error('Upload init failed: ' + JSON.stringify(init.error || init));
+    const publishId = init.data.publish_id;
+    log('publish_id received: ' + publishId);
+    for (let i = 0; i < totalChunks; i++){
+      const start = i * chunkSize;
+      const end = (i === totalChunks - 1) ? file.size : start + chunkSize;
+      const blob = file.slice(start, end);
+      $('uploadStatus').textContent = 'Uploading chunk ' + (i+1) + ' of ' + totalChunks + '…';
+      const putRes = await fetch(init.data.upload_url, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': file.type || 'video/mp4',
+          'Content-Length': String(end - start),
+          'Content-Range': 'bytes ' + start + '-' + (end - 1) + '/' + file.size
+        },
+        body: blob
+      });
+      log('PUT chunk ' + (i+1) + '/' + totalChunks + ' (' + start + '-' + (end-1) + ') ← HTTP ' + putRes.status);
+      if (!(putRes.status === 201 || putRes.status === 206 || putRes.ok))
+        throw new Error('Chunk ' + (i+1) + ' failed with HTTP ' + putRes.status);
+      bar.value = Math.round(((i+1) / totalChunks) * 100);
+    }
+    $('uploadStatus').textContent = 'Upload complete. Checking processing status…';
+    let status = 'PROCESSING_UPLOAD';
+    for (let attempt = 0; attempt < 20; attempt++){
+      const stRes = await fetch(API + '/v2/post/publish/status/fetch/', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json; charset=UTF-8' },
+        body: JSON.stringify({ publish_id: publishId })
+      });
+      const st = await stRes.json().catch(() => ({}));
+      status = (st.data && st.data.status) || status;
+      log('POST /v2/post/publish/status/fetch/ ← ' + status);
+      if (status === 'SEND_TO_USER_INBOX' || status === 'PUBLISH_COMPLETE' || status === 'FAILED') break;
+      await new Promise(r => setTimeout(r, 3000));
+    }
+    if (status === 'FAILED') throw new Error('TikTok reported processing FAILED for publish_id ' + publishId);
+    $('uploadStatus').innerHTML = '<span class="ok">Done — status: ' + status + '</span>';
+    $('successMeta').textContent = 'publish_id: ' + publishId + ' • status: ' + status + ' • file: ' + file.name;
+    $('successBox').style.display = 'block';
+    log('Draft delivered to TikTok inbox. publish_id=' + publishId + ' status=' + status);
+  } catch (e){
+    $('uploadStatus').innerHTML = '<span class="err">' + e.message + '</span>';
+    log('ERROR: ' + e.message);
+  } finally {
+    $('uploadBtn').disabled = false;
+  }
+});
+
+if (sessionStorage.getItem('cf_access_token')){
+  log('Existing TikTok session found in this tab. Loading profile…');
+  fetchProfile();
+} else if (location.hash === '#connected'){
+  $('connectStatus').textContent = 'Authorization finished, loading your profile…';
+  fetchProfile();
+}
+</script>
+</body>
+</html>

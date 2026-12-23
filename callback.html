@@ -6,37 +6,93 @@
 <title>Authorization callback — ClipForge</title>
 <meta name="description" content="TikTok authorization callback for ClipForge.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="apple-touch-icon" href="favicon.svg">
-<link rel="manifest" href="site.webmanifest">
-<meta property="og:title" content="Authorization callback — ClipForge">
-<meta property="og:description" content="TikTok authorization callback for ClipForge.">
-<meta property="og:image" content="https://unperformed.github.io/site/favicon.svg">
-<meta property="og:type" content="website">
 <link rel="stylesheet" href="style.css">
+<style>
+.cb{max-width:720px;margin:auto;padding:56px 24px 72px}
+.panel{border:1px solid #e6e6ef;border-radius:18px;padding:28px;background:#fafafc}
+.step{display:flex;gap:12px;align-items:flex-start;margin:14px 0;color:#55556e}
+.step .dot{flex:0 0 26px;width:26px;height:26px;border-radius:50%;border:2px solid #cfcfe0;display:flex;align-items:center;justify-content:center;font-weight:800;background:#fff}
+.step.done{color:#16161f}.step.done .dot{background:#087a3d;border-color:#087a3d;color:#fff}
+.step.fail{color:#c4003a}.step.fail .dot{background:#c4003a;border-color:#c4003a;color:#fff}
+.btn{display:inline-block;margin-top:20px;padding:13px 26px;border-radius:999px;background:#ff0050;color:#fff;font-weight:700}
+code{background:#f0f0f6;padding:2px 7px;border-radius:5px}
+</style>
 </head>
 <body>
 <header><div class="nav">
 <a class="brand" href="index.html"><img src="favicon.svg" alt="ClipForge app icon" width="40" height="40">ClipForge</a>
 <nav>
 <a href="index.html">Home</a>
+<a href="app.html">Open app</a>
 <a href="features.html">Features</a>
 <a href="how-it-works.html">How it works</a>
 <a href="privacy.html">Privacy Policy</a>
 <a href="terms.html">Terms of Service</a>
 <a href="contact.html">Contact</a>
 </nav></div></header>
-<main class="narrow">
-<h2>TikTok authorization</h2>
-<p class="lead" id="msg">Authorization response received.</p>
-<p>Copy the full URL from your browser address bar and provide it to the app operator to complete sign-in. Do not share it with anyone else.</p>
-<script>const q=new URLSearchParams(location.search);if(q.get('error')){document.getElementById('msg').textContent='Authorization was not completed: '+q.get('error');}</script>
-</main>
-
+<div class="cb">
+<div class="panel">
+<h2 style="margin-top:0">Connecting your TikTok account</h2>
+<p class="lead" id="msg">TikTok sent you back to ClipForge. Finishing sign-in…</p>
+<div class="step" id="s1"><span class="dot">1</span><div>Authorization code received from TikTok Login Kit</div></div>
+<div class="step" id="s2"><span class="dot">2</span><div>Exchanging the code for an access token (<code>POST /v2/oauth/token/</code>)</div></div>
+<div class="step" id="s3"><span class="dot">3</span><div>Loading your basic profile to confirm the account (<code>user.info.basic</code>)</div></div>
+<div class="step" id="s4"><span class="dot">4</span><div>Returning to the ClipForge app to choose a video (<code>video.upload</code>)</div></div>
+<p id="detail" style="color:#55556e"></p>
+<a class="btn" href="app.html" id="backBtn" style="display:none">Continue to ClipForge</a>
+</div>
+</div>
 <footer><div class="foot">
 <a class="brand" href="index.html"><img src="favicon.svg" alt="ClipForge app icon" width="40" height="40">ClipForge</a>
 <div><a href="features.html">Features</a><a href="how-it-works.html">How it works</a><a href="contact.html">Contact</a></div>
 <div><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></div>
 <p>A public tool for any TikTok creator for sending finished videos to the creator's own TikTok inbox as drafts.<br><br>Contact: <a href="mailto:elegoideas@gmail.com" style="display:inline">elegoideas@gmail.com</a><br>© 2026 ClipForge</p>
 </div></footer>
+<script>
+const q = new URLSearchParams(location.search);
+const $ = id => document.getElementById(id);
+function done(id){ const e=$(id); e.classList.add('done'); e.querySelector('.dot').textContent='✓'; }
+function fail(id,msg){ const e=$(id); e.classList.add('fail'); e.querySelector('.dot').textContent='!'; $('msg').textContent=msg; $('backBtn').style.display='inline-block'; }
+(async () => {
+  if (q.get('error')){ fail('s1','Authorization was not completed: ' + (q.get('error_description') || q.get('error'))); return; }
+  const code = q.get('code');
+  if (!code){ fail('s1','No authorization code was returned by TikTok.'); return; }
+  done('s1');
+  const state = q.get('state');
+  const savedState = sessionStorage.getItem('cf_state');
+  if (savedState && state && savedState !== state){ fail('s1','State mismatch — please start the connection again from the ClipForge app.'); return; }
+  const clientKey = sessionStorage.getItem('cf_client_key');
+  const clientSecret = sessionStorage.getItem('cf_client_secret');
+  const redirectUri = sessionStorage.getItem('cf_redirect_uri') || 'https://unperformed.github.io/site/callback.html';
+  if (!clientKey || !clientSecret){
+    fail('s2','App credentials were not found in this browser tab. Open the ClipForge app, fill in Operator setup, and connect again.');
+    $('detail').textContent = 'Authorization code received successfully; only the token exchange could not run in this tab.';
+    return;
+  }
+  try {
+    const body = new URLSearchParams({client_key:clientKey,client_secret:clientSecret,code:code,grant_type:'authorization_code',redirect_uri:redirectUri});
+    const res = await fetch('https://open.tiktokapis.com/v2/oauth/token/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()});
+    const data = await res.json().catch(() => ({}));
+    if (!data.access_token) throw new Error('Token exchange failed (HTTP ' + res.status + '): ' + JSON.stringify(data));
+    done('s2');
+    sessionStorage.setItem('cf_access_token', data.access_token);
+    sessionStorage.setItem('cf_open_id', data.open_id || '');
+    sessionStorage.setItem('cf_scope', data.scope || '');
+    if (data.refresh_token) sessionStorage.setItem('cf_refresh_token', data.refresh_token);
+    $('detail').textContent = 'Access token received. Scopes granted: ' + (data.scope || '(none reported)');
+    const profRes = await fetch('https://open.tiktokapis.com/v2/user/info/?fields=open_id,union_id,avatar_url,display_name',{headers:{'Authorization':'Bearer ' + data.access_token}});
+    const prof = await profRes.json().catch(() => ({}));
+    const user = prof.data && prof.data.user;
+    if (user){
+      sessionStorage.setItem('cf_display_name', user.display_name || '');
+      sessionStorage.setItem('cf_avatar', user.avatar_url || '');
+      $('msg').textContent = 'Connected as ' + (user.display_name || 'your TikTok account') + '.';
+    }
+    done('s3'); done('s4');
+    $('backBtn').style.display = 'inline-block';
+    setTimeout(() => { location.href = 'app.html#connected'; }, 1800);
+  } catch (e){ fail('s2', e.message); }
+})();
+</script>
 </body>
 </html>
