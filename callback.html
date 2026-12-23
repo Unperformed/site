@@ -35,7 +35,7 @@ code{background:#f0f0f6;padding:2px 7px;border-radius:5px}
 <h2 style="margin-top:0">Connecting your TikTok account</h2>
 <p class="lead" id="msg">TikTok sent you back to ClipForge. Finishing sign-in…</p>
 <div class="step" id="s1"><span class="dot">1</span><div>Authorization code received from TikTok Login Kit</div></div>
-<div class="step" id="s2"><span class="dot">2</span><div>Exchanging the code for an access token (<code>POST /v2/oauth/token/</code>)</div></div>
+<div class="step" id="s2"><span class="dot">2</span><div>Exchanging the code for an access token via the ClipForge backend proxy (<code>POST /api/token</code> → <code>POST /v2/oauth/token/</code>)</div></div>
 <div class="step" id="s3"><span class="dot">3</span><div>Loading your basic profile to confirm the account (<code>user.info.basic</code>)</div></div>
 <div class="step" id="s4"><span class="dot">4</span><div>Returning to the ClipForge app to choose a video (<code>video.upload</code>)</div></div>
 <p id="detail" style="color:#55556e"></p>
@@ -64,14 +64,20 @@ function fail(id,msg){ const e=$(id); e.classList.add('fail'); e.querySelector('
   const clientKey = sessionStorage.getItem('cf_client_key');
   const clientSecret = sessionStorage.getItem('cf_client_secret');
   const redirectUri = sessionStorage.getItem('cf_redirect_uri') || 'https://unperformed.github.io/site/callback.html';
-  if (!clientKey || !clientSecret){
-    fail('s2','App credentials were not found in this browser tab. Open the ClipForge app, fill in Operator setup, and connect again.');
-    $('detail').textContent = 'Authorization code received successfully; only the token exchange could not run in this tab.';
-    return;
-  }
+  // Backend proxy (Cloudflare Worker): operator override from app.html
+  // Operator setup, otherwise the default deployed Worker. Keep this
+  // default in sync with DEFAULT_BACKEND_URL in app.html.
+  const DEFAULT_BACKEND_URL = 'https://clipforge.elegoideas.workers.dev';
+  const backendBase = (sessionStorage.getItem('cf_upload_proxy_url') || DEFAULT_BACKEND_URL)
+    .trim().replace(/\/+$/, '')
+    .replace(/\/api\/(token|refresh|profile|upload\/(init|chunk|status))$/, '');
   try {
-    const body = new URLSearchParams({client_key:clientKey,client_secret:clientSecret,code:code,grant_type:'authorization_code',redirect_uri:redirectUri});
-    const res = await fetch('https://open.tiktokapis.com/v2/oauth/token/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()});
+    // Operator (sandbox/self-hosted) credentials, when entered in app.html,
+    // are forwarded by the proxy; otherwise the Worker uses its own
+    // TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET secrets.
+    const payload = {code:code, redirect_uri:redirectUri};
+    if (clientKey && clientSecret){ payload.client_key = clientKey; payload.client_secret = clientSecret; }
+    const res = await fetch(backendBase + '/api/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     const data = await res.json().catch(() => ({}));
     if (!data.access_token) throw new Error('Token exchange failed (HTTP ' + res.status + '): ' + JSON.stringify(data));
     done('s2');
@@ -80,7 +86,7 @@ function fail(id,msg){ const e=$(id); e.classList.add('fail'); e.querySelector('
     sessionStorage.setItem('cf_scope', data.scope || '');
     if (data.refresh_token) sessionStorage.setItem('cf_refresh_token', data.refresh_token);
     $('detail').textContent = 'Access token received. Scopes granted: ' + (data.scope || '(none reported)');
-    const profRes = await fetch('https://open.tiktokapis.com/v2/user/info/?fields=open_id,union_id,avatar_url,display_name',{headers:{'Authorization':'Bearer ' + data.access_token}});
+    const profRes = await fetch(backendBase + '/api/profile',{headers:{'Authorization':'Bearer ' + data.access_token}});
     const prof = await profRes.json().catch(() => ({}));
     const user = prof.data && prof.data.user;
     if (user){

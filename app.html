@@ -57,16 +57,16 @@ video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
 
 <details id="operatorSetup">
 <summary>Operator setup (app credentials)</summary>
-<p class="note">Self-hosted / review builds enter the TikTok app credentials here. They are kept only in this browser tab's session storage and are sent only to TikTok's official API (<code>open.tiktokapis.com</code>) to exchange the authorization code. The hosted production build performs this exchange on the ClipForge backend instead (see <code>backend/</code> in the source repository), so end users never see this section.</p>
+<p class="note">Self-hosted / review builds enter the TikTok app credentials here. They are kept only in this browser tab's session storage and are sent only to the ClipForge backend proxy, which forwards them to TikTok's official API (<code>open.tiktokapis.com</code>) to exchange the authorization code. The hosted production build performs this exchange on the ClipForge backend instead (see <code>backend/</code> in the source repository), so end users never see this section.</p>
 <label for="clientKey">TikTok client key</label>
 <input type="text" id="clientKey" autocomplete="off" placeholder="awxxxxxxxxxxxxxxxx">
 <label for="clientSecret">TikTok client secret</label>
 <input type="password" id="clientSecret" autocomplete="off" placeholder="••••••••••••••••">
 <label for="redirectUri">Redirect URI (must match the TikTok app configuration)</label>
 <input type="url" id="redirectUri" value="https://unperformed.github.io/site/callback.html">
-<label for="uploadProxyUrl">Upload proxy URL (optional)</label>
-<input type="url" id="uploadProxyUrl" autocomplete="off" placeholder="https://your-worker.workers.dev">
-<p class="note">TikTok's chunk upload address does not accept direct browser uploads from this site (CORS), so chunk uploads should go through your own ClipForge upload proxy. Enter the proxy base URL only — chunks are sent to <code>&lt;base&gt;/api/upload/chunk</code>. Leave empty to attempt a direct upload. Kept only in this browser tab's session storage.</p>
+<label for="uploadProxyUrl">Backend proxy URL</label>
+<input type="url" id="uploadProxyUrl" autocomplete="off" placeholder="https://clipforge.&lt;account&gt;.workers.dev">
+<p class="note">TikTok's API and chunk upload address do not accept direct browser calls from this site (CORS), so token exchange, profile, upload init, chunk upload and status all go through the ClipForge backend proxy (Cloudflare Worker). Leave empty to use the default deployed Worker below; enter a base URL only to override it. Kept only in this browser tab's session storage.</p>
 </details>
 
 <button class="btn2" id="connectBtn">Connect with TikTok</button>
@@ -115,7 +115,6 @@ video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
 
 <script>
 const $ = id => document.getElementById(id);
-const API = 'https://open.tiktokapis.com';
 function log(msg){
   const el = $('log');
   const t = new Date().toLocaleTimeString();
@@ -140,23 +139,29 @@ loadCreds();
 $('uploadProxyUrl').addEventListener('input', () => {
   sessionStorage.setItem('cf_upload_proxy_url', $('uploadProxyUrl').value.trim());
 });
-// Returns { endpoint, origin } for the configured upload proxy, or null when
-// unset (direct upload). Throws a clear error for a malformed proxy URL.
+// Default deployed ClipForge backend (Cloudflare Worker, workers.dev).
+// CONFIRM this matches the URL printed by `wrangler deploy` / shown in the
+// Cloudflare dashboard for the `clipforge` Worker, and update this one
+// constant if the account subdomain differs. An Operator-setup value
+// overrides it (useful for sandbox/self-hosted Workers).
+const DEFAULT_BACKEND_URL = 'https://clipforge.elegoideas.workers.dev';
+// Returns { base, origin } for the backend proxy: operator override if set,
+// otherwise DEFAULT_BACKEND_URL. Throws a clear error for a malformed URL.
 // The TikTok upload_url itself is never logged anywhere.
-function uploadProxy(){
-  const raw = $('uploadProxyUrl').value.trim();
-  if (!raw) return null;
+function backendProxy(){
+  const raw = ($('uploadProxyUrl').value.trim() || DEFAULT_BACKEND_URL).replace(/\/+$/, '');
   let u;
   try { u = new URL(raw); } catch (e) {
-    throw new Error('Upload proxy URL is not a valid URL. Enter the proxy base URL, for example https://your-worker.workers.dev, in Operator setup.');
+    throw new Error('Backend proxy URL is not a valid URL. Enter the proxy base URL, for example https://clipforge.<account>.workers.dev, in Operator setup, or leave it empty to use the default deployed Worker.');
   }
   const localDev = (u.hostname === 'localhost' || u.hostname === '127.0.0.1');
   if (u.protocol !== 'https:' && !(localDev && u.protocol === 'http:'))
-    throw new Error('Upload proxy URL must start with https:// (http:// is only allowed for localhost). Fix it in Operator setup.');
-  const base = raw.replace(/\/+$/, '');
-  const endpoint = base.endsWith('/api/upload/chunk') ? base : base + '/api/upload/chunk';
-  return { endpoint: endpoint, origin: u.origin };
+    throw new Error('Backend proxy URL must start with https:// (http:// is only allowed for localhost). Fix it in Operator setup.');
+  // Tolerate pasting a full endpoint instead of the base URL.
+  const base = raw.replace(/\/api\/(token|refresh|profile|upload\/(init|chunk|status))$/, '');
+  return { base: base, origin: u.origin };
 }
+function backendUrl(path){ return backendProxy().base + path; }
 
 $('connectBtn').addEventListener('click', () => {
   saveCreds();
@@ -189,8 +194,8 @@ $('disconnectBtn').addEventListener('click', () => {
 async function fetchProfile(){
   const token = sessionStorage.getItem('cf_access_token');
   if (!token) return false;
-  log('GET /v2/user/info/?fields=open_id,union_id,avatar_url,display_name  (user.info.basic)');
-  const res = await fetch(API + '/v2/user/info/?fields=open_id,union_id,avatar_url,display_name', {
+  log('GET /api/profile via backend proxy  (user.info.basic -> GET /v2/user/info/)');
+  const res = await fetch(backendUrl('/api/profile'), {
     headers: { 'Authorization': 'Bearer ' + token }
   });
   const data = await res.json().catch(() => ({}));
@@ -232,26 +237,24 @@ $('uploadBtn').addEventListener('click', async () => {
   bar.style.display = 'block'; bar.value = 0;
   try {
     sessionStorage.setItem('cf_upload_proxy_url', $('uploadProxyUrl').value.trim());
-    const proxy = uploadProxy();
-    if (proxy) log('Chunk uploads will go via upload proxy at ' + proxy.origin + ' (PUT /api/upload/chunk; the TikTok upload address is passed in a header and never logged).');
-    else log('No upload proxy URL set — attempting direct browser upload to TikTok (this can be blocked by CORS).');
+    const proxy = backendProxy();
+    log('Upload init, chunks and status will go via backend proxy at ' + proxy.origin + ' (POST /api/upload/init, PUT /api/upload/chunk, POST /api/upload/status; the TikTok upload address is passed in a header and never logged).');
     // Chunk rules: 5–64 MB chunks; files under 5 MB upload as a single chunk.
     // Official chunk rules: 5-64 MB chunks, total_chunk_count = floor(size/chunk),
     // remainder rides on the final chunk; files <=64 MB go as a single chunk.
     let chunkSize, totalChunks;
     if (file.size <= 64 * 1024 * 1024){ chunkSize = file.size; totalChunks = 1; }
     else { chunkSize = 10 * 1000 * 1000; totalChunks = Math.floor(file.size / chunkSize); }
-    log('POST /v2/post/publish/inbox/video/init/  (video.upload, FILE_UPLOAD, ' + totalChunks + ' chunk(s))');
+    log('POST /api/upload/init via backend proxy  (video.upload -> POST /v2/post/publish/inbox/video/init/, FILE_UPLOAD, ' + totalChunks + ' chunk(s))');
     $('uploadStatus').textContent = 'Initializing upload with TikTok…';
-    const initRes = await fetch(API + '/v2/post/publish/inbox/video/init/', {
+    const initRes = await fetch(proxy.base + '/api/upload/init', {
       method: 'POST',
       headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json; charset=UTF-8' },
-      body: JSON.stringify({ source_info: {
-        source: 'FILE_UPLOAD',
+      body: JSON.stringify({
         video_size: file.size,
         chunk_size: chunkSize,
         total_chunk_count: totalChunks
-      }})
+      })
     });
     const init = await initRes.json().catch(() => ({}));
     log('← HTTP ' + initRes.status + ' ' + JSON.stringify(init.error || {}));
@@ -270,24 +273,17 @@ $('uploadBtn').addEventListener('click', async () => {
       };
       let putRes;
       try {
-        if (proxy){
-          // Proxy contract: PUT {PROXY_BASE}/api/upload/chunk with the TikTok
-          // upload_url in X-Upload-Url; Content-Type/Content-Range and the
-          // chunk body are forwarded, and the proxy returns TikTok's status.
-          chunkHeaders['X-Upload-Url'] = init.data.upload_url;
-          putRes = await fetch(proxy.endpoint, { method: 'PUT', headers: chunkHeaders, body: blob });
-        } else {
-          chunkHeaders['Content-Length'] = String(end - start);
-          putRes = await fetch(init.data.upload_url, { method: 'PUT', headers: chunkHeaders, body: blob });
-        }
+        // Proxy contract: PUT {PROXY_BASE}/api/upload/chunk with the TikTok
+        // upload_url in X-Upload-Url; Content-Type/Content-Range and the
+        // chunk body are forwarded, and the proxy returns TikTok's status.
+        chunkHeaders['X-Upload-Url'] = init.data.upload_url;
+        putRes = await fetch(proxy.base + '/api/upload/chunk', { method: 'PUT', headers: chunkHeaders, body: blob });
       } catch (netErr){
-        if (netErr instanceof TypeError && !proxy)
-          throw new Error('Direct browser upload to TikTok was blocked (likely CORS — TikTok\'s upload address does not allow uploads straight from this site). Open "Operator setup" in step 1, set "Upload proxy URL (optional)" to your deployed ClipForge upload proxy base URL (for example https://your-worker.workers.dev), then click Upload again.');
-        if (netErr instanceof TypeError && proxy)
-          throw new Error('Upload proxy request failed before reaching TikTok (network error or CORS on the proxy). Check that the Upload proxy URL in Operator setup is correct, the proxy is deployed, and it allows requests from this site, then click Upload again.');
+        if (netErr instanceof TypeError)
+          throw new Error('Backend proxy request failed before reaching TikTok (network error or CORS on the proxy). Check that the backend proxy is deployed at ' + proxy.origin + ' (or set the correct Backend proxy URL in Operator setup) and that it allows requests from this site, then click Upload again.');
         throw netErr;
       }
-      log('PUT chunk ' + (i+1) + '/' + totalChunks + ' (' + start + '-' + (end-1) + ')' + (proxy ? ' via upload proxy' : ' direct') + ' ← HTTP ' + putRes.status);
+      log('PUT chunk ' + (i+1) + '/' + totalChunks + ' (' + start + '-' + (end-1) + ') via backend proxy ← HTTP ' + putRes.status);
       if (!(putRes.status === 201 || putRes.status === 206 || putRes.ok))
         throw new Error('Chunk ' + (i+1) + ' failed with HTTP ' + putRes.status);
       bar.value = Math.round(((i+1) / totalChunks) * 100);
@@ -295,14 +291,14 @@ $('uploadBtn').addEventListener('click', async () => {
     $('uploadStatus').textContent = 'Upload complete. Checking processing status…';
     let status = 'PROCESSING_UPLOAD';
     for (let attempt = 0; attempt < 20; attempt++){
-      const stRes = await fetch(API + '/v2/post/publish/status/fetch/', {
+      const stRes = await fetch(proxy.base + '/api/upload/status', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json; charset=UTF-8' },
         body: JSON.stringify({ publish_id: publishId })
       });
       const st = await stRes.json().catch(() => ({}));
       status = (st.data && st.data.status) || status;
-      log('POST /v2/post/publish/status/fetch/ ← ' + status);
+      log('POST /api/upload/status via backend proxy ← ' + status);
       if (status === 'SEND_TO_USER_INBOX' || status === 'PUBLISH_COMPLETE' || status === 'FAILED') break;
       await new Promise(r => setTimeout(r, 3000));
     }
