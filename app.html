@@ -339,8 +339,69 @@ if (sessionStorage.getItem('cf_access_token')){
   fetchProfile();
 }
 </script>
+<script>
+// Generic split-parts reassembly: accepts any "<name>.partNNN" set (for
+// example romance-final.part000 or romance-patched-final.part000), collected
+// across multiple file-picker batches. There is no hardcoded part count or
+// total size: a set is complete when indices are contiguous from 0 and the
+// final part is smaller than the uniform size of the preceding parts (the
+// usual split-file layout), which covers both the 288129401-byte original
+// and the 288129469-byte patched Romance final (29 parts either way).
+(function(){
+  var input=document.getElementById('videoFile');
+  if(!input) return;
+  input.multiple=true;
+  input.removeAttribute('accept');
+  var currentBase=null;
+  var parts={}; // index -> File
+  function parsePart(name){
+    var m=/^(.*)\.part(\d+)$/i.exec(name);
+    return m ? {base:m[1], index:parseInt(m[2],10)} : null;
+  }
+  window.addEventListener('change',function(e){
+    var i=e.target;
+    if(!i||i.id!=='videoFile') return;
+    var files=Array.from(i.files||[]);
+    var parsed=files.map(function(f){return {file:f, part:parsePart(f.name)};})
+                     .filter(function(x){return !!x.part;});
+    if(!parsed.length) return; // ordinary single video: main handler runs
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    var status=document.getElementById('uploadStatus');
+    var button=document.getElementById('uploadBtn');
+    if(button) button.disabled=true;
+    // A different base name starts a fresh set.
+    if(parsed[0].part.base!==currentBase){ currentBase=parsed[0].part.base; parts={}; }
+    parsed.forEach(function(x){
+      if(x.part.base===currentBase) parts[x.part.index]=x.file;
+    });
+    var indices=Object.keys(parts).map(Number).sort(function(a,b){return a-b;});
+    var contiguous=indices.length>0 && indices.every(function(v,idx){return v===idx;});
+    var ordered=indices.map(function(n){return parts[n];});
+    var total=ordered.reduce(function(sum,f){return sum+f.size;},0);
+    var chunkSize=ordered.length?ordered[0].size:0;
+    var uniformPrefix=ordered.slice(0,-1).every(function(f){return f.size===chunkSize;});
+    var finalSmaller=ordered.length>1 && ordered[ordered.length-1].size<chunkSize;
+    if(!(contiguous && uniformPrefix && finalSmaller)){
+      if(status) status.textContent='Collected '+indices.length+' part(s) for '+currentBase+
+        ' ('+total+' bytes so far; indices '+indices.join(', ')+'). '+
+        'Add the remaining .partNNN files to finish reassembling.';
+      return;
+    }
+    var name=/\.(mp4|mov|webm)$/i.test(currentBase)?currentBase:currentBase+'.mp4';
+    var merged=new File(ordered,name,{type:'video/mp4'});
+    var dt=new DataTransfer();
+    dt.items.add(merged);
+    i.files=dt.files;
+    var meta=document.getElementById('fileMeta');
+    if(meta) meta.textContent=name+' • '+(merged.size/1048576).toFixed(2)+' MB • video/mp4';
+    if(status) status.textContent='Reassembled '+ordered.length+' parts into '+name+
+      ' ('+merged.size+' bytes). Ready to upload as draft.';
+    if(button) button.disabled=!sessionStorage.getItem('cf_access_token');
+    if(button && button.disabled && status)
+      status.textContent+=' Connect your TikTok account in step 1 before uploading.';
+  },true);
+})();
+</script>
 </body>
 </html>
-<script>(function(){var i=document.getElementById('videoFile');if(!i)return;i.multiple=true;i.removeAttribute('accept');i.addEventListener('change',function(){var f=Array.from(i.files||[]);if(f.length<2)return;f.sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true});});var base=f[0].name.replace(/\.part\d+$/i,'');var name=/\.(mp4|mov|webm)$/i.test(base)?base:base+'.mp4';var merged=new File(f,name,{type:'video/mp4'});var dt=new DataTransfer();dt.items.add(merged);i.files=dt.files;var s=document.getElementById('uploadStatus');if(s)s.textContent='Reassembled '+f.length+' parts into '+name+' ('+merged.size+' bytes). Ready to upload as draft.';var b=document.getElementById('uploadBtn');if(b)b.disabled=false;});})();</script>
-<script>(function(){var parts={};document.addEventListener('change',function(e){var i=e.target;if(!i||i.id!=='videoFile')return;var f=Array.from(i.files||[]);if(!f.some(function(x){return/\.part\d+$/i.test(x.name);})){return;}e.stopPropagation();e.stopImmediatePropagation();f.forEach(function(x){parts[x.name]=x;});var names=Object.keys(parts).sort();var s=document.getElementById('uploadStatus');if(names.length<10){if(s)s.textContent='Collected '+names.length+' of 10 parts: '+names.join(', ');return;}var ordered=names.map(function(n){return parts[n];});var merged=new File(ordered,'romance-final.mp4',{type:'video/mp4'});var dt=new DataTransfer();dt.items.add(merged);i.files=dt.files;if(s)s.textContent='Reassembled 10 parts into romance-final.mp4 ('+merged.size+' bytes). Ready to upload as draft.';var b=document.getElementById('uploadBtn');if(b)b.disabled=false;},true);})();</script>
-<script>(function(){var parts={};window.addEventListener('change',function(e){var i=e.target;if(!i||i.id!=='videoFile')return;var f=Array.from(i.files||[]);if(!f.some(function(x){return/\.part\d+$/i.test(x.name);})){return;}e.stopPropagation();e.stopImmediatePropagation();f.forEach(function(x){parts[x.name]=x;});var names=Object.keys(parts).sort();var s=document.getElementById('uploadStatus');var b=document.getElementById('uploadBtn');if(b)b.disabled=true;if(names.length<29){if(s)s.textContent='Collected '+names.length+' of 29 parts: '+names.join(', ');return;}var ordered=names.map(function(n){return parts[n];});var merged=new File(ordered,'romance-final.mp4',{type:'video/mp4'});if(merged.size!==288129401){if(s)s.textContent='Size mismatch: reassembled '+merged.size+' bytes, expected 288129401. Upload blocked.';return;}var dt=new DataTransfer();dt.items.add(merged);i.files=dt.files;if(s)s.textContent='Reassembled 29 parts into romance-final.mp4 ('+merged.size+' bytes). Ready to upload as draft.';if(b)b.disabled=false;},true);})();</script>
