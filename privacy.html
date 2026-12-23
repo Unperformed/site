@@ -27,18 +27,24 @@
 </nav></div></header>
 <main class="narrow">
 <h2>Privacy Policy</h2>
-<p>Last updated: 21 December 2026.</p>
+<p>Last updated: 24 December 2026.</p>
 <p>This policy explains what data ClipForge ("the app") accesses when you connect your TikTok account, why, and how you can remove it.</p>
 <h2>What we collect</h2>
-<p>When you authorize the app with TikTok Login Kit, we receive your basic TikTok profile information (open ID, display name and avatar) via the <code>user.info.basic</code> scope, and an access token used to upload videos you select to your TikTok inbox via the <code>video.upload</code> scope.</p>
+<p>When you authorize the app with TikTok Login Kit, we receive your basic TikTok profile information (open ID, display name and avatar) via the <code>user.info.basic</code> scope, and an access token used to upload videos you select to your TikTok inbox via the <code>video.upload</code> scope. The standard connection requests only those two scopes.</p>
+<p>Three further scopes are used only after TikTok approves them for ClipForge and you explicitly reconnect to grant them on TikTok's authorization page:</p>
+<ul>
+<li><code>video.publish</code> (Direct Post, additionally subject to TikTok's Direct Post audit before posts can be public): TikTok's creator-info response for your account — creator nickname and avatar, the privacy levels available to you, whether comments/Duet/Stitch are disabled in your settings, and your maximum video duration — plus the post metadata you enter and choose (caption/title, privacy level, interaction settings, commercial-content disclosure) for a post you start by pressing the Post button.</li>
+<li><code>video.list</code>: your own public videos and their titles, descriptions, cover/share links and view, like, comment and share counts, shown in the analytics panel.</li>
+<li><code>user.info.stats</code>: your follower, following, total-like and public-video counts, shown in the analytics panel.</li>
+</ul>
 <h2>How we use it</h2>
-<p>Profile information is used only to confirm which account is connected before an upload. Access tokens are used only to perform uploads you initiate. Video files you select are transmitted to TikTok and are not stored by us after the upload completes.</p>
+<p>Profile information is used only to confirm which account is connected before an upload or post. Creator-info data is loaded fresh when the Direct Post screen is shown and re-checked before posting, so the options match your current TikTok settings; it is not stored after the page session. Post metadata is sent to TikTok exactly as you chose it for that post. Analytics data is fetched only when you press the analytics load button, displayed to you, and not stored by us. Access tokens are used only to perform actions you initiate. Video files you select are transmitted to TikTok and are not stored by us after the upload completes. A caption typed for a draft stays in your browser tab for copy-paste and is not sent to TikTok; a caption typed for Direct Post is sent to TikTok as the post title.</p>
 <h2>What we do not collect</h2>
-<p>We do not access your messages, followers, following list, analytics, or other users' data. We do not use cookies for advertising or tracking on this website.</p>
+<p>We do not access your messages or other users' data, and analytics cover only the connected account's own public videos and profile totals. We do not use cookies for advertising or tracking on this website. ClipForge adds no watermarks, logos or promotional text to your videos.</p>
 <h2>Sharing</h2>
-<p>We do not sell, rent or share your data with third parties. Data is sent only to TikTok as required to provide the upload function.</p>
+<p>We do not sell, rent or share your data with third parties. Data is sent only to TikTok as required to provide the draft upload, Direct Post and analytics functions you use. The ClipForge backend (a Cloudflare Worker) proxies these TikTok API calls because TikTok's API does not accept direct browser calls from this site.</p>
 <h2>Retention and deletion</h2>
-<p>Tokens are kept only while the app is connected. You can revoke access at any time in TikTok under Settings → Security → Manage app permissions, which invalidates the tokens. To request deletion of any stored data, contact <a href="mailto:elegoideas@gmail.com">elegoideas@gmail.com</a> and we will delete it promptly.</p>
+<p>Web-session tokens are kept only in your browser tab's session storage. If you separately set up the optional persistent connection, an encrypted refresh token is stored on the ClipForge backend so draft uploads can be authorized without reconnecting each time; it is kept only while that connection is active. You can revoke access at any time in TikTok under Settings → Security → Manage app permissions, which invalidates the tokens. To request deletion of any stored data, contact <a href="mailto:elegoideas@gmail.com">elegoideas@gmail.com</a> and we will delete it promptly.</p>
 <h2>Contact</h2>
 <p>For privacy questions, email <a href="mailto:elegoideas@gmail.com">elegoideas@gmail.com</a>.</p>
 </main>
@@ -47,7 +53,7 @@
 <a class="brand" href="index.html"><img src="favicon.svg" alt="ClipForge app icon" width="40" height="40">ClipForge</a>
 <div><a href="features.html">Features</a><a href="how-it-works.html">How it works</a><a href="contact.html">Contact</a></div>
 <div><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></div>
-<p>A public tool for any TikTok creator for sending finished videos to the creator's own TikTok inbox as drafts.<br><br>Contact: <a href="mailto:elegoideas@gmail.com" style="display:inline">elegoideas@gmail.com</a><br>© 2026 ClipForge</p>
+<p>A public tool for any TikTok creator for sending finished videos to the creator's own TikTok inbox as drafts, and — after TikTok approval and audit — posting directly with creator-chosen settings.<br><br>Contact: <a href="mailto:elegoideas@gmail.com" style="display:inline">elegoideas@gmail.com</a><br>© 2026 ClipForge</p>
 </div></footer>
 </body>
 </html>

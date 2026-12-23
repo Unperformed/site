@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How it works — ClipForge</title>
-<meta name="description" content="How ClipForge works: connect TikTok, confirm the account, upload a finished video as a draft, then review and publish manually.">
+<meta name="description" content="How ClipForge works: connect TikTok, confirm the account, upload a finished video as a draft or — after TikTok approval and audit — Direct Post with settings you choose.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="favicon.svg">
 <link rel="manifest" href="site.webmanifest">
@@ -27,15 +27,15 @@
 </nav></div></header>
 <main>
 <h2>How it works</h2>
-<p class="lead">From finished edit to TikTok draft in four steps. The whole flow uses TikTok's official Login Kit and Content Posting API.</p>
+<p class="lead">From finished edit to TikTok draft in four steps — or, once TikTok approves Direct Post and the audit passes, straight to your profile with settings you choose. The whole flow uses TikTok's official Login Kit and Content Posting API.</p>
 <div class="steps">
-<div class="step"><b>1. Connect your TikTok account</b><p>Sign in through TikTok Login Kit and approve the requested permissions: basic profile information and video upload to your inbox.</p></div>
+<div class="step"><b>1. Connect your TikTok account</b><p>Sign in through TikTok Login Kit and approve the requested permissions: basic profile information and video upload to your inbox. Direct Post and analytics scopes are only requested later, through an explicit reconnect, after TikTok approves them.</p></div>
 <div class="step"><b>2. Confirm the account</b><p>The app displays your TikTok name and avatar so you can verify the draft will go to the right account.</p></div>
-<div class="step"><b>3. Select and upload a video</b><p>Pick a finished video file from your computer. The app uploads it to your TikTok inbox as a private draft.</p></div>
-<div class="step"><b>4. Review and publish in TikTok</b><p>Open the draft in the TikTok app, write the caption, choose a cover, and publish when you are ready.</p></div>
+<div class="step"><b>3. Choose Draft or Direct Post, then select a video</b><p>Draft mode uploads the file to your TikTok inbox as a private draft. Direct Post mode (locked until TikTok approves <code>video.publish</code> and the Direct Post audit passes) loads your latest creator info and lets you choose who can view the post — with no default preselected — plus comment/Duet/Stitch, commercial-content disclosure and the caption, after previewing the video.</p></div>
+<div class="step"><b>4. Review, then publish</b><p>Drafts are opened in the TikTok app, captioned and published manually. Direct Posts publish only when you tick the confirmation and press Post to TikTok now under TikTok's Music Usage Confirmation declaration; processing may take a few minutes before the post appears on your profile. If anything about Direct Post is unavailable, Draft mode is always there as a fallback.</p></div>
 </div>
 <h2>After the upload</h2>
-<p class="lead">The draft appears in your TikTok inbox notifications. From there it behaves like any draft created in the app: you can trim it, add text and sounds, or delete it. If you never open it, nothing is posted.</p>
+<p class="lead">The draft appears in your TikTok inbox notifications. From there it behaves like any draft created in the app: you can trim it, add text and sounds, or delete it. If you never open it, nothing is posted. After TikTok approves the analytics scopes, the app can also show your own public videos' view, like, comment and share counts and your profile totals.</p>
 <h2>Disconnecting</h2>
 <p class="lead">You can revoke the app's access at any time in TikTok under Settings → Security → Manage app permissions. Once revoked, the app can no longer upload and its token stops working immediately.</p>
 </main>
@@ -44,7 +44,7 @@
 <a class="brand" href="index.html"><img src="favicon.svg" alt="ClipForge app icon" width="40" height="40">ClipForge</a>
 <div><a href="features.html">Features</a><a href="how-it-works.html">How it works</a><a href="contact.html">Contact</a></div>
 <div><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></div>
-<p>A public tool for any TikTok creator for sending finished videos to the creator's own TikTok inbox as drafts.<br><br>Contact: <a href="mailto:elegoideas@gmail.com" style="display:inline">elegoideas@gmail.com</a><br>© 2026 ClipForge</p>
+<p>A public tool for any TikTok creator for sending finished videos to the creator's own TikTok inbox as drafts, and — after TikTok approval and audit — posting directly with creator-chosen settings.<br><br>Contact: <a href="mailto:elegoideas@gmail.com" style="display:inline">elegoideas@gmail.com</a><br>© 2026 ClipForge</p>
 </div></footer>
 </body>
 </html>

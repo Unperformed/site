@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Features — ClipForge</title>
-<meta name="description" content="Features of ClipForge: draft uploads, full-quality files, secure TikTok sign-in and minimal permissions.">
+<meta name="description" content="Features of ClipForge: draft uploads, audit-ready Direct Post after TikTok approval, your own analytics, full-quality files and minimal permissions.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="favicon.svg">
 <link rel="manifest" href="site.webmanifest">
@@ -27,26 +27,28 @@
 </nav></div></header>
 <main>
 <h2>Features</h2>
-<p class="lead">ClipForge does one job well: getting a finished, desktop-edited video into the creator's own TikTok inbox as a draft, at full quality, without phone transfers or automatic posting.</p>
+<p class="lead">ClipForge gets a finished, desktop-edited video into the creator's own TikTok inbox as a draft, at full quality, without phone transfers or automatic posting — and its Direct Post screen is ready for TikTok's approval and audit.</p>
 <div class="grid">
 <div class="card"><h3>Draft-first workflow</h3><p>Every upload uses TikTok's Upload to TikTok flow (<code>video.upload</code>), so videos arrive as private drafts in the inbox. The creator reviews each one in the TikTok app before anything goes public.</p></div>
 <div class="card"><h3>No quality loss</h3><p>The file TikTok receives is the exact export from the video editor. There is no intermediate chat-app compression, screen recording or re-encode on a phone.</p></div>
 <div class="card"><h3>Official TikTok authorization</h3><p>Sign-in uses TikTok Login Kit with OAuth. The app receives a scoped access token and never handles the account password.</p></div>
 <div class="card"><h3>Connected-account check</h3><p>Using <code>user.info.basic</code>, the app shows the display name and avatar of the connected account before an upload starts, preventing drafts landing on the wrong account.</p></div>
-<div class="card"><h3>Manual captions and covers</h3><p>Because publishing is manual, captions, hashtags, cover frames and posting time are all chosen by the creator in TikTok, just like any other post.</p></div>
-<div class="card"><h3>Minimal permissions</h3><p>Only two scopes are requested. The app has no access to messages, followers, analytics or other users' content, and cannot publish on its own.</p></div>
+<div class="card"><h3>Manual captions and covers</h3><p>With drafts, captions, hashtags, cover frames and posting time are all chosen by the creator in TikTok, just like any other post. The caption typed in ClipForge is kept copy-ready for pasting into the draft.</p></div>
+<div class="card"><h3>Direct Post (after TikTok approval + audit)</h3><p>Publish straight to your profile with settings you choose: fresh TikTok creator info, only the privacy levels TikTok offers your account and no preselected default, comment/Duet/Stitch off unless you turn them on (greyed out if disabled in your TikTok settings), duration checked against your account limit, commercial-content disclosure with TikTok's “Promotional content” / “Paid partnership” labels, and the Music Usage Confirmation declaration above an explicit Post button. Not live for public posting until TikTok approves <code>video.publish</code> and the audit passes; drafts remain available as a fallback.</p></div>
+<div class="card"><h3>Your own analytics</h3><p>After TikTok approves <code>video.list</code> and <code>user.info.stats</code> and you reconnect to grant them, see your own public videos' views, likes, comments and shares plus follower/like/video totals. Until then the panel says so plainly instead of showing placeholder numbers.</p></div>
+<div class="card"><h3>Minimal permissions</h3><p>The standard connection requests only two scopes (<code>user.info.basic</code>, <code>video.upload</code>). Direct Post and analytics scopes are requested only through an explicit reconnect after TikTok approves them. The app has no access to messages or other users' content, and cannot publish on its own.</p></div>
 <div class="card"><h3>Revocable at any time</h3><p>Access can be withdrawn instantly in TikTok's app-permission settings, which invalidates the stored token.</p></div>
 <div class="card"><h3>Designed for regular posting</h3><p>Many creators publish short-form videos every day, whatever their niche. A reliable desktop-to-draft path keeps that schedule sustainable without quality compromises.</p></div>
 </div>
 <h2>What the app deliberately does not do</h2>
-<p class="lead">It does not post publicly, schedule posts, follow or message other accounts, scrape content, or upload anything the creator did not personally select. Those limits are by design: the creator keeps full editorial control over the channel.</p>
+<p class="lead">It does not schedule posts, follow or message other accounts, scrape content, add watermarks or promotional text, or upload or post anything the creator did not personally select and confirm. Direct Post stays locked until TikTok approves it. Those limits are by design: the creator keeps full editorial control over the channel.</p>
 </main>
 
 <footer><div class="foot">
 <a class="brand" href="index.html"><img src="favicon.svg" alt="ClipForge app icon" width="40" height="40">ClipForge</a>
 <div><a href="features.html">Features</a><a href="how-it-works.html">How it works</a><a href="contact.html">Contact</a></div>
 <div><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></div>
-<p>A public tool for any TikTok creator for sending finished videos to the creator's own TikTok inbox as drafts.<br><br>Contact: <a href="mailto:elegoideas@gmail.com" style="display:inline">elegoideas@gmail.com</a><br>© 2026 ClipForge</p>
+<p>A public tool for any TikTok creator for sending finished videos to the creator's own TikTok inbox as drafts, and — after TikTok approval and audit — posting directly with creator-chosen settings.<br><br>Contact: <a href="mailto:elegoideas@gmail.com" style="display:inline">elegoideas@gmail.com</a><br>© 2026 ClipForge</p>
 </div></footer>
 </body>
 </html>

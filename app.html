@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Open ClipForge — Connect TikTok and upload a draft</title>
-<meta name="description" content="ClipForge web app: connect your TikTok account with Login Kit and upload a finished video to your own TikTok inbox as a draft.">
-<meta name="clipforge-version" content="2026.12.23-2">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2026.12.23-2">
-<link rel="stylesheet" href="style.css?v=2026.12.23-2">
+<title>Open ClipForge — Connect TikTok, upload a draft or Direct Post</title>
+<meta name="description" content="ClipForge web app: connect your TikTok account with Login Kit, upload a finished video to your own TikTok inbox as a draft, or — once TikTok approves Direct Post — post it directly with privacy, interaction and disclosure controls you choose.">
+<meta name="clipforge-version" content="2026.12.24-1">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2026.12.24-1">
+<link rel="stylesheet" href="style.css?v=2026.12.24-1">
 <style>
 .appwrap{max-width:880px;margin:auto;padding:48px 24px 72px}
 .panel{border:1px solid #e6e6ef;border-radius:18px;padding:28px;background:#fafafc;margin-bottom:22px}
@@ -33,6 +33,28 @@ details{margin-top:10px}summary{cursor:pointer;font-weight:700}
 video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
 .warn{display:none;background:#fff8e6;border:1px solid #f0d48a;border-radius:14px;padding:14px 16px;margin-top:16px}
 .success{display:none;background:#e8f9ef;border:1px solid #b8e8cb;border-radius:14px;padding:18px;margin-top:16px}
+select{width:100%;padding:12px 14px;border:1px solid #cfcfe0;border-radius:10px;font-size:1rem;background:#fff;box-sizing:border-box}
+fieldset{border:1px solid #e6e6ef;border-radius:14px;padding:16px;margin:16px 0}
+legend{font-weight:800;padding:0 6px}
+.modegrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.modegrid{grid-template-columns:1fr}}
+.modecard{border:2px solid #e6e6ef;border-radius:14px;padding:16px;background:#fff;cursor:pointer}
+.modecard.sel{border-color:#ff0050}
+.modecard b{font-size:1.05rem}
+.tag{display:inline-block;border-radius:999px;padding:2px 10px;font-weight:700;font-size:.8rem;margin-left:6px}
+.tag.live{background:#e8f9ef;color:#087a3d;border:1px solid #b8e8cb}
+.tag.pending{background:#fff8e6;color:#8a6100;border:1px solid #f0d48a}
+.checkrow{display:block;font-weight:400;margin:10px 0}
+.checkrow input{margin-right:8px}
+.checkrow.disabled{color:#9a9ab0}
+.summary{background:#fff;border:1px solid #e6e6ef;border-radius:14px;padding:16px;margin-top:16px}
+.summary li{margin:6px 0}
+.declaration{font-style:italic;margin-top:16px}
+table.analytics{width:100%;border-collapse:collapse;margin-top:12px;font-size:.94rem}
+table.analytics th,table.analytics td{border-bottom:1px solid #e6e6ef;padding:8px;text-align:left;vertical-align:top}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:12px}
+.statcard{background:#fff;border:1px solid #e6e6ef;border-radius:14px;padding:14px}
+.statcard b{font-size:1.3rem;display:block}
 </style>
 </head>
 <body>
@@ -40,7 +62,7 @@ video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
 <a class="brand" href="index.html"><img src="favicon.svg" alt="ClipForge app icon" width="40" height="40">ClipForge</a>
 <nav>
 <a href="index.html">Home</a>
-<a href="app.html?v=2026.12.23-2">Open app</a>
+<a href="app.html?v=2026.12.24-1">Open app</a>
 <a href="features.html">Features</a>
 <a href="how-it-works.html">How it works</a>
 <a href="privacy.html">Privacy Policy</a>
@@ -50,13 +72,16 @@ video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
 
 <div class="appwrap">
 <h1>ClipForge web app</h1>
-<p class="lead">Connect your own TikTok account, confirm it is the right account, then upload a finished video straight into your TikTok inbox as a private draft. Nothing is published automatically — you review and post it yourself in the TikTok app.</p>
+<p class="lead">Connect your own TikTok account, confirm it is the right account, then either upload a finished video into your TikTok inbox as a private draft, or — once TikTok has approved ClipForge for Direct Post — post it directly to your profile with the privacy, interaction and disclosure settings you choose on this page. Nothing is ever sent or published automatically: every draft upload and every post starts only when you press its button.</p>
 
 <section class="panel" id="connectPanel">
 <h2><span class="stepnum">1</span>Connect your TikTok account</h2>
-<p>Authorization happens on TikTok's own Login Kit page. ClipForge requests only two scopes:
+<p>Authorization happens on TikTok's own Login Kit page. The standard connection requests two scopes:
 <span class="scope">user.info.basic</span> to show which account is connected, and
 <span class="scope">video.upload</span> to send your selected video to your inbox as a draft.</p>
+<p class="note" id="scopeUpgradeNote"><strong>Direct Post and analytics need extra TikTok-approved scopes</strong>
+(<span class="scope">video.publish</span> to post directly, <span class="scope">video.list</span> to read your public videos' view/like/comment/share counts, and
+<span class="scope">user.info.stats</span> for follower/like/video totals). Those scopes are <strong>not live until TikTok approves them and the Direct Post audit passes</strong>, so the standard Connect button does not request them — requesting unapproved scopes would break sign-in. After TikTok approval, reconnect with the upgrade button below to grant them; your existing draft connection keeps working until you do. If TikTok rejects the upgrade because approval is still pending, simply reconnect with the standard button and keep using drafts.</p>
 
 <details id="operatorSetup">
 <summary>Operator setup (app credentials)</summary>
@@ -73,7 +98,9 @@ video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
 </details>
 
 <button class="btn2" id="connectBtn">Connect with TikTok</button>
+<button class="btn2 ghost2" id="connectUpgradeBtn" type="button">Reconnect to enable Direct Post &amp; analytics</button>
 <button class="btn2 ghost2" id="disconnectBtn" style="display:none">Disconnect</button>
+<p class="note">The upgrade reconnect requests <span class="scope">user.info.basic</span>, <span class="scope">video.upload</span>, <span class="scope">video.publish</span>, <span class="scope">video.list</span> and <span class="scope">user.info.stats</span> on TikTok's authorization page, where you can review and decline them. Only use it once ClipForge tells you TikTok has approved those scopes.</p>
 <p id="connectStatus" class="note"></p>
 
 <div class="profile" id="profileBox">
@@ -87,14 +114,29 @@ video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
 </section>
 
 <section class="panel" id="uploadPanel">
-<h2><span class="stepnum">2</span>Choose a finished video</h2>
-<p>Select a video file you created and edited yourself (MP4, MOV or WebM). It will be uploaded to the connected account's TikTok inbox as a draft using the Content Posting API <span class="scope">video.upload</span> scope.</p>
+<h2><span class="stepnum">2</span>Choose how to send it, then pick a finished video</h2>
+<fieldset>
+<legend>Posting mode</legend>
+<div class="modegrid">
+<label class="modecard sel" id="modeDraftCard">
+<input type="radio" name="postMode" id="modeDraft" value="draft" checked>
+<b>Draft to my TikTok inbox</b><span class="tag live">Available now</span>
+<span class="note" style="display:block;margin-top:8px">Uses <span class="scope">video.upload</span>. The video lands as a private draft; you add the caption and cover and publish it yourself in the TikTok app. Nothing goes public from here.</span>
+</label>
+<label class="modecard" id="modeDirectCard">
+<input type="radio" name="postMode" id="modeDirect" value="direct">
+<b>Direct Post to my profile</b><span class="tag pending">Requires TikTok approval + audit</span>
+<span class="note" style="display:block;margin-top:8px">Uses <span class="scope">video.publish</span> and publishes to the connected account after you choose privacy, interactions and disclosures in step 3 and press <strong>Post to TikTok now</strong>. <strong>Direct Post is not live for public posting until TikTok approves the <span class="scope">video.publish</span> scope and ClipForge passes TikTok's Direct Post audit.</strong> Before that audit passes, TikTok restricts Direct Post to private (<span class="scope">SELF_ONLY</span>) posts from private accounts, so ClipForge keeps this mode locked until your connection actually holds the scope and TikTok's creator-info check succeeds.</span>
+</label>
+</div>
+</fieldset>
+<p id="modeIntro">Select a video file you created and edited yourself (MP4, MOV or WebM). It will be uploaded to the connected account's TikTok inbox as a draft using the Content Posting API <span class="scope">video.upload</span> scope.</p>
 <input type="file" id="videoFile" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm">
 <div><video id="videoPreview" controls muted playsinline></video></div>
 <p class="note" id="fileMeta"></p>
 <label for="captionInput">Caption / description (optional)</label>
 <textarea id="captionInput" rows="4" placeholder="Write the hook first, then hashtags…"></textarea>
-<p class="note"><span id="captionCount">0 / 2200</span> UTF-16 code units. TikTok's inbox video draft API accepts <span class="scope">source_info</span> only, so ClipForge cannot attach this caption to the draft. It stays in this browser tab and is shown copy-ready after the draft is delivered, ready to paste in the TikTok app.</p>
+<p class="note"><span id="captionCount">0 / 2200</span> UTF-16 code units. <span id="captionModeNote">TikTok's inbox video draft API accepts <span class="scope">source_info</span> only, so ClipForge cannot attach this caption to the draft. It stays in this browser tab and is shown copy-ready after the draft is delivered, ready to paste in the TikTok app.</span></p>
 <p class="note" id="captionError"></p>
 <div class="warn" id="pendingWarn">
 <b>Before uploading: check your TikTok inbox for pending drafts.</b>
@@ -106,9 +148,9 @@ video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
 <progress id="uploadProgress" value="0" max="100"></progress>
 <p id="uploadStatus" class="note"></p>
 <div class="success" id="successBox">
-<b>Draft sent to your TikTok inbox.</b>
+<b id="successTitle">Draft sent to your TikTok inbox.</b>
 <p class="note" id="successMeta"></p>
-<p>Open TikTok on your phone, go to your inbox notifications, open the draft, paste your caption, add your cover, and publish it manually when you are ready.</p>
+<p id="successNext">Open TikTok on your phone, go to your inbox notifications, open the draft, paste your caption, add your cover, and publish it manually when you are ready.</p>
 <div id="captionSuccess" style="display:none">
 <label for="captionOutput">Copy-ready caption</label>
 <textarea id="captionOutput" rows="4" readonly></textarea>
@@ -118,10 +160,83 @@ video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
 </div>
 </section>
 
+<section class="panel" id="directPanel" style="display:none">
+<h2><span class="stepnum">3</span>Direct Post settings — you choose, then you post</h2>
+<p class="note"><strong>Not live until TikTok approves it.</strong> Direct Post needs the <span class="scope">video.publish</span> scope <em>and</em> a passed TikTok Direct Post audit before posts can be public. Until then TikTok only allows private (<span class="scope">SELF_ONLY</span>) posts from private accounts, and ClipForge will not pretend otherwise: if your connection does not hold <span class="scope">video.publish</span>, or TikTok's creator-info check below cannot be loaded, the Post button stays disabled and you can fall back to a draft instead.</p>
+<div class="warn" id="directScopeWarn" style="display:none">
+<b>Your current connection cannot Direct Post yet.</b>
+<p class="note" id="directScopeWarnText">It does not include the <span class="scope">video.publish</span> scope. That scope only becomes requestable after TikTok approves it for ClipForge. Once approved, use “Reconnect to enable Direct Post &amp; analytics” in step 1 and approve the extra scopes on TikTok's page. Until then, use Draft mode — it keeps working with your current connection.</p>
+<button class="btn2 ghost2" id="directFallbackBtn" type="button">Use Draft mode instead</button>
+</div>
+<div class="profile" id="directAccountBox">
+<img id="directAvatar" alt="TikTok account that will receive the post">
+<div>
+<b id="directNickname"></b><span class="badge">Posting to this account</span>
+<div class="note" id="directAccountMeta">Loaded fresh from TikTok creator info when this panel opens.</div>
+</div>
+</div>
+<p id="directCreatorStatus" class="note">Select Direct Post above after connecting, and ClipForge will load your latest TikTok creator info (nickname, allowed privacy levels, interaction settings and maximum video duration) before showing posting options.</p>
+<button class="btn2 ghost2" id="refreshCreatorBtn" type="button">Reload creator info from TikTok</button>
+<div><video id="directPreview" controls muted playsinline></video></div>
+<p class="note" id="directFileMeta">No video selected yet — pick one in step 2 and preview it here before posting.</p>
+
+<label for="privacySelect">Who can view this post? (required — no default is preselected)</label>
+<select id="privacySelect" disabled>
+<option value="" selected>Select who can view this post</option>
+</select>
+<p class="note" id="privacyNote">Options come only from TikTok's creator-info response for your account. You must choose one yourself for every post; ClipForge never preselects a privacy level.</p>
+
+<fieldset>
+<legend>Interactions — off unless you turn them on</legend>
+<label class="checkrow" id="allowCommentRow"><input type="checkbox" id="allowComment">Allow comments</label>
+<label class="checkrow" id="allowDuetRow"><input type="checkbox" id="allowDuet">Allow Duet</label>
+<label class="checkrow" id="allowStitchRow"><input type="checkbox" id="allowStitch">Allow Stitch</label>
+<p class="note" id="interactionNote">None of these is checked by default. If you disabled an interaction in your TikTok settings, TikTok reports that here and the matching option is greyed out and cannot be enabled from ClipForge.</p>
+</fieldset>
+
+<fieldset>
+<legend>Commercial content disclosure</legend>
+<label class="checkrow"><input type="checkbox" id="disclosureToggle">This post promotes myself, a brand, a product or a service (content disclosure)</label>
+<div id="disclosureOptions" style="display:none">
+<label class="checkrow"><input type="checkbox" id="brandOrganic">Your brand — you are promoting yourself or your own business</label>
+<label class="checkrow" id="brandContentRow"><input type="checkbox" id="brandContent">Branded content — you are promoting another brand or a third party</label>
+<p class="note" id="disclosureHint">You need to indicate if your content promotes yourself, a third party, or both. The Post button stays disabled until you choose at least one.</p>
+<p class="note" id="disclosureLabel"></p>
+<p class="note" id="brandedPrivacyNote" style="display:none">Branded content visibility cannot be set to private (“Only me”), so that combination is blocked here. Choose a public/friends privacy level or untick Branded content.</p>
+</div>
+</fieldset>
+
+<fieldset>
+<legend>Cover and AI-generated content (optional)</legend>
+<label for="coverTimestamp">Cover frame time in seconds (optional; empty = first frame)</label>
+<input type="text" id="coverTimestamp" inputmode="decimal" placeholder="e.g. 2.5">
+<label class="checkrow"><input type="checkbox" id="isAigc">This video is AI-generated content (TikTok will label it as creator-labeled AI-generated)</label>
+</fieldset>
+
+<div class="summary" id="consentSummary">
+<b>Before you post — check this summary</b>
+<ul id="consentSummaryList"><li>Connect your account, choose a video and load creator info to see the exact post summary here.</li></ul>
+</div>
+<label class="checkrow"><input type="checkbox" id="rightsAck">I confirm this is my own content (or I have the rights to publish it, including any music in it), the caption and disclosure above are accurate, and I want ClipForge to post this video to the account shown above with exactly these settings.</label>
+<p class="declaration" id="musicDeclaration">By posting, you agree to TikTok's <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Music Usage Confirmation</a>.</p>
+<button class="btn2" id="directPostBtn" disabled>Post to TikTok now</button>
+<button class="btn2 ghost2" id="directDraftFallbackBtn" type="button">Send as draft instead</button>
+<p id="directStatus" class="note"></p>
+<p class="note">After you press Post, TikTok may take a few minutes to process the video before it is visible on your profile. ClipForge polls TikTok's publish-status endpoint and reports the result here; do not press Post again while it is processing.</p>
+</section>
+
+<section class="panel" id="analyticsPanel">
+<h2>Your TikTok analytics</h2>
+<p class="note" id="analyticsIntro">When TikTok has approved the <span class="scope">video.list</span> scope (public videos with view, like, comment and share counts) and <span class="scope">user.info.stats</span> scope (follower, like and video totals) and your connection includes them, this panel shows your own account totals and recent public videos. These are lifetime public counts at load time; TikTok's Display API does not provide watch time, retention, reach or traffic sources, and ClipForge does not invent them. Until then it stays a placeholder — ClipForge does not invent numbers, and analytics are never loaded automatically.</p>
+<button class="btn2 ghost2" id="loadAnalyticsBtn" type="button">Load my analytics</button>
+<p id="analyticsStatus" class="note"></p>
+<div id="analyticsBody"></div>
+</section>
+
 <section class="panel">
 <h2>Activity log</h2>
 <p class="note">Every TikTok API call ClipForge makes is listed here. Tokens and secrets are never shown.</p>
-<div id="log">ClipForge ready. App version 2026.12.23-2.</div>
+<div id="log">ClipForge ready. App version 2026.12.24-1.</div>
 </section>
 </div>
 
@@ -129,7 +244,7 @@ video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
 <a class="brand" href="index.html"><img src="favicon.svg" alt="ClipForge app icon" width="40" height="40">ClipForge</a>
 <div><a href="features.html">Features</a><a href="how-it-works.html">How it works</a><a href="contact.html">Contact</a></div>
 <div><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></div>
-<p>A public tool for any TikTok creator for sending finished videos to the creator's own TikTok inbox as drafts.<br><br>Contact: <a href="mailto:elegoideas@gmail.com" style="display:inline">elegoideas@gmail.com</a><br>© 2026 ClipForge</p>
+<p>A public tool for any TikTok creator for sending finished videos to the creator's own TikTok inbox as drafts, and — after TikTok approval and audit — posting directly with creator-chosen settings.<br><br>Contact: <a href="mailto:elegoideas@gmail.com" style="display:inline">elegoideas@gmail.com</a><br>© 2026 ClipForge</p>
 </div></footer>
 
 <script>
@@ -140,9 +255,25 @@ function log(msg){
   el.textContent += '\n[' + t + '] ' + msg;
   el.scrollTop = el.scrollHeight;
 }
-const APP_VERSION = '2026.12.23-2';
+const APP_VERSION = '2026.12.24-1';
 let accountVerified = false;
 let uploadInProgress = false;
+// Direct Post / analytics state. creatorInfo is only ever the latest
+// response from TikTok's creator-info endpoint (via the Worker); ClipForge
+// never invents privacy options or interaction settings locally.
+let postMode = 'draft';
+let creatorInfo = null;
+let creatorInfoError = '';
+let videoDurationSec = null;
+let previewFile = null;
+let previewUrl = '';
+let backendCapabilities = null;
+const BASE_SCOPES = ['user.info.basic', 'video.upload'];
+const UPGRADE_SCOPES = ['user.info.basic', 'video.upload', 'video.publish', 'video.list', 'user.info.stats'];
+function grantedScopes(){
+  return (sessionStorage.getItem('cf_scope') || '').split(/[ ,]+/).filter(Boolean);
+}
+function hasScope(scope){ return grantedScopes().includes(scope); }
 window.addEventListener('beforeunload', e => { if (uploadInProgress){ e.preventDefault(); e.returnValue = ''; } });
 function setStatus(el, msg, cls){
   el.textContent = '';
@@ -174,11 +305,39 @@ function updateCaptionUi(){
   setStatus($('captionError'), message, message ? 'err' : '');
   sessionStorage.setItem('cf_caption', $('captionInput').value);
   updateUploadEnabled();
+  if (typeof updateDirectUi === 'function') updateDirectUi();
 }
 function updateUploadEnabled(){
   const ready = accountVerified && $('videoFile').files.length > 0 && $('pendingAck').checked && captionValid() && !uploadInProgress;
   $('uploadBtn').disabled = !ready;
-  $('pendingWarn').style.display = (accountVerified && $('videoFile').files.length) ? 'block' : 'none';
+  $('uploadBtn').style.display = postMode === 'draft' ? 'inline-block' : 'none';
+  $('pendingWarn').style.display = (postMode === 'draft' && accountVerified && $('videoFile').files.length) ? 'block' : 'none';
+  if (typeof syncPreviews === 'function') syncPreviews();
+  if (typeof updateDirectUi === 'function') updateDirectUi();
+}
+function syncPreviews(){
+  const f = $('videoFile').files[0] || null;
+  if (f === previewFile) return;
+  previewFile = f;
+  videoDurationSec = null;
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = f ? URL.createObjectURL(f) : '';
+  [$('videoPreview'), $('directPreview')].forEach(v => {
+    if (!v) return;
+    if (f){ v.src = previewUrl; v.style.display = 'block'; }
+    else { v.removeAttribute('src'); v.style.display = 'none'; }
+  });
+  if (f) $('directFileMeta').textContent = f.name + ' • ' + (f.size/1048576).toFixed(2) + ' MB — preview above; duration is checked against TikTok creator info before posting.';
+  else $('directFileMeta').textContent = 'No video selected yet — pick one in step 2 and preview it here before posting.';
+}
+function noteVideoDuration(ev){
+  const d = ev.target.duration;
+  if (isFinite(d) && d > 0){
+    videoDurationSec = d;
+    const f = $('videoFile').files[0];
+    if (f) $('directFileMeta').textContent = f.name + ' • ' + (f.size/1048576).toFixed(2) + ' MB • ' + d.toFixed(1) + ' seconds — preview above.';
+    updateDirectUi();
+  }
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Retries only idempotent requests (config/profile/status). Never use this
@@ -247,12 +406,12 @@ function backendProxy(){
   if (u.protocol !== 'https:' && !(localDev && u.protocol === 'http:'))
     throw new Error('Backend proxy URL must start with https:// (http:// is only allowed for localhost). Fix it in Operator setup.');
   // Tolerate pasting a full endpoint instead of the base URL.
-  const base = raw.replace(/\/api\/(token|refresh|profile|upload\/(init|chunk|status))$/, '');
+  const base = raw.replace(/\/api\/(token|refresh|profile|upload\/(init|chunk|status)|publish\/(init|creator-info)|analytics\/videos)$/, '');
   return { base: base, origin: u.origin };
 }
 function backendUrl(path){ return backendProxy().base + path; }
 
-$('connectBtn').addEventListener('click', async () => {
+async function startConnect(requestedScopes, upgrade){
   saveCreds();
   let key = $('clientKey').value.trim();
   const usingDefaultBackend = !$('uploadProxyUrl').value.trim() ||
@@ -283,21 +442,41 @@ $('connectBtn').addEventListener('click', async () => {
   const stateBytes = new Uint8Array(24); crypto.getRandomValues(stateBytes);
   const state = Array.from(stateBytes, b => b.toString(16).padStart(2, '0')).join('');
   sessionStorage.setItem('cf_state', state);
+  sessionStorage.setItem('cf_requested_scopes', requestedScopes.join(','));
   const params = new URLSearchParams({
     client_key: key,
-    scope: 'user.info.basic,video.upload',
+    scope: requestedScopes.join(','),
     response_type: 'code',
     redirect_uri: $('redirectUri').value.trim(),
     state: state,
     disable_auto_auth: '1'
   });
   const url = 'https://www.tiktok.com/v2/auth/authorize/?' + params.toString();
-  log('Redirecting to TikTok Login Kit authorization (scopes: user.info.basic, video.upload)…');
+  log('Redirecting to TikTok Login Kit authorization (scopes: ' + requestedScopes.join(', ') + ')' +
+      (upgrade ? ' — scope upgrade for Direct Post/analytics; TikTok must have approved these scopes first.' : '…'));
   location.href = url;
+}
+$('connectBtn').addEventListener('click', () => {
+  // Standard connect requests the extra scopes only when the backend
+  // reports TikTok approval is live (direct_post_enabled / scopes in
+  // /api/config). Before approval, requesting them would break sign-in,
+  // so the draft connection stays exactly as it was.
+  const cfg = backendCapabilities || {};
+  const cfgScopes = Array.isArray(cfg.requested_scopes) ? cfg.requested_scopes
+    : (Array.isArray(cfg.scopes) ? cfg.scopes : []);
+  // The backend only lists video.publish in requested_scopes once TikTok
+  // has approved it (CLIPFORGE_REQUESTED_SCOPES); capabilities.direct_post
+  // merely means the endpoint exists and is NOT approval.
+  const live = cfgScopes.includes('video.publish');
+  startConnect(live ? UPGRADE_SCOPES : BASE_SCOPES, live);
+});
+$('connectUpgradeBtn').addEventListener('click', () => {
+  setStatus($('connectStatus'), 'Scope upgrade: TikTok will ask you to approve video.publish, video.list and user.info.stats as well. If TikTok has not approved those scopes for ClipForge yet, TikTok will reject this and you should reconnect with the standard Connect button — drafts keep working either way.', '');
+  startConnect(UPGRADE_SCOPES, true);
 });
 
 $('disconnectBtn').addEventListener('click', () => {
-  ['cf_access_token','cf_refresh_token','cf_open_id','cf_scope','cf_display_name','cf_avatar','cf_state'].forEach(k => sessionStorage.removeItem(k));
+  ['cf_access_token','cf_refresh_token','cf_open_id','cf_scope','cf_display_name','cf_avatar','cf_state','cf_requested_scopes'].forEach(k => sessionStorage.removeItem(k));
   location.reload();
 });
 
@@ -332,11 +511,15 @@ async function fetchProfile(){
   $('profileBox').style.display = 'flex';
   $('profileAvatar').src = user.avatar_url || 'favicon.svg';
   $('profileName').textContent = user.display_name || 'TikTok creator';
-  $('profileMeta').textContent = 'open_id: ' + String(user.open_id || '').slice(0,8) + '…  •  Drafts will go to this account.';
+  $('profileMeta').textContent = 'open_id: ' + String(user.open_id || '').slice(0,8) + '…  •  Drafts (and Direct Posts, once approved) will go to this account.';
   $('profileScopes').textContent = sessionStorage.getItem('cf_scope') || 'user.info.basic,video.upload';
-  setStatus($('connectStatus'), 'Connected and verified. Confirm this is your account, then choose a video below.', 'ok');
+  setStatus($('connectStatus'), 'Connected and verified. Confirm this is your account, then choose a video below.' +
+    (hasScope('video.publish') ? ' This connection includes video.publish, so Direct Post settings can be loaded in step 3.' :
+     ' This connection is draft-only (no video.publish yet); Direct Post stays locked until TikTok approves the scope and you reconnect with the upgrade button.'), 'ok');
   $('disconnectBtn').style.display = 'inline-block';
   updateUploadEnabled();
+  updateAnalyticsIntro();
+  if (postMode === 'direct') enterDirectMode();
   log('Connected account confirmed: ' + (user.display_name || '(no display name)'));
   return true;
 }
@@ -362,24 +545,38 @@ $('videoFile').addEventListener('change', () => {
   const f = $('videoFile').files[0];
   if (!f) return;
   $('fileMeta').textContent = f.name + ' • ' + (f.size/1048576).toFixed(2) + ' MB • ' + (f.type || 'video');
-  const v = $('videoPreview');
-  v.src = URL.createObjectURL(f);
-  v.style.display = 'block';
   updateUploadEnabled();
   if (!accountVerified)
     $('uploadStatus').textContent = 'Connect and verify your TikTok account in step 1 before uploading.';
+  else if (postMode === 'direct')
+    $('uploadStatus').textContent = 'Video selected. Review the Direct Post settings and consent summary in step 3 — nothing is posted until you press Post to TikTok now.';
   else if (!$('pendingAck').checked)
     $('uploadStatus').textContent = 'Check the pending-drafts warning below, then tick the confirmation to enable upload.';
   log('Selected video: ' + f.name + ' (' + f.size + ' bytes)');
 });
 
-$('uploadBtn').addEventListener('click', async () => {
+// Shared chunk-upload + status-poll flow for both modes. Draft mode inits
+// POST /api/upload/init (video.upload -> inbox draft); Direct Post inits
+// POST /api/publish/init with the user-chosen post_info (video.publish ->
+// /v2/post/publish/video/init/). Chunk PUTs and status polling are the
+// same Worker endpoints in both modes. Init is never auto-retried in
+// either mode: a retry could create a second draft or a second post.
+async function performUpload(mode){
+  const direct = mode === 'direct';
+  const statusEl = direct ? $('directStatus') : $('uploadStatus');
   const token = sessionStorage.getItem('cf_access_token');
   const file = $('videoFile').files[0];
   if (!token || !file) return;
-  if (!accountVerified){ setStatus($('uploadStatus'), 'Account is not verified yet. Reconnect in step 1 so ClipForge can confirm which account receives the draft.', 'err'); return; }
-  if (!$('pendingAck').checked){ setStatus($('uploadStatus'), 'Please check your pending TikTok drafts and tick the confirmation first (see the warning above).', 'err'); return; }
-  if (!captionValid()){ setStatus($('uploadStatus'), 'Fix the caption length or unsupported characters before uploading.', 'err'); return; }
+  if (uploadInProgress) return;
+  if (!accountVerified){ setStatus(statusEl, 'Account is not verified yet. Reconnect in step 1 so ClipForge can confirm which account receives the ' + (direct ? 'post.' : 'draft.'), 'err'); return; }
+  if (!direct && !$('pendingAck').checked){ setStatus(statusEl, 'Please check your pending TikTok drafts and tick the confirmation first (see the warning above).', 'err'); return; }
+  if (!captionValid()){ setStatus(statusEl, 'Fix the caption length or unsupported characters before ' + (direct ? 'posting.' : 'uploading.'), 'err'); return; }
+  let postInfo = null;
+  if (direct){
+    const blockers = directBlockers();
+    if (blockers.length){ setStatus(statusEl, 'Cannot post yet: ' + blockers.join(' '), 'err'); updateDirectUi(); return; }
+    postInfo = collectPostInfo();
+  }
   const captionSnapshot = normalizedCaption();
   uploadInProgress = true;
   updateUploadEnabled();
@@ -389,7 +586,19 @@ $('uploadBtn').addEventListener('click', async () => {
   try {
     sessionStorage.setItem('cf_upload_proxy_url', $('uploadProxyUrl').value.trim());
     const proxy = backendProxy();
-    log('Upload init is not auto-retried (a retry could create a duplicate pending draft); chunk PUTs and status checks are retried. Upload init, chunks and status will go via backend proxy at ' + proxy.origin + ' (POST /api/upload/init, PUT /api/upload/chunk, POST /api/upload/status; the TikTok upload address is passed in a header and never logged).');
+    if (direct){
+      // Re-check the latest creator info immediately before posting, as
+      // TikTok's guidelines require current creator settings. If anything
+      // the user chose is no longer valid, stop and say so — never
+      // silently change privacy/interactions and post anyway.
+      setStatus(statusEl, 'Re-checking your latest TikTok creator info before posting…', '');
+      const fresh = await fetchCreatorInfo({resetSelections:false, quiet:true});
+      if (!fresh) throw new Error('Could not re-check TikTok creator info, so nothing was posted. ' + (creatorInfoError || 'Try again, or send the video as a draft instead.'));
+      const recheck = directBlockers(true);
+      if (recheck.length) throw new Error('TikTok creator settings changed, so nothing was posted: ' + recheck.join(' ') + ' Review step 3 and press Post again.');
+      postInfo = collectPostInfo();
+    }
+    log((direct ? 'Direct Post' : 'Draft upload') + ' init is not auto-retried (a retry could create a duplicate ' + (direct ? 'post' : 'pending draft') + '); chunk PUTs and status checks are retried. Init, chunks and status will go via backend proxy at ' + proxy.origin + ' (POST ' + (direct ? '/api/publish/init' : '/api/upload/init') + ', PUT /api/upload/chunk, POST /api/upload/status; the TikTok upload address is passed in a header and never logged).');
     // Chunk rules: 5–64 MB chunks; files under 5 MB upload as a single chunk.
     // Official chunk rules: 5-64 MB chunks, total_chunk_count = floor(size/chunk),
     // remainder rides on the final chunk; files <=64 MB go as a single chunk.
@@ -397,22 +606,36 @@ $('uploadBtn').addEventListener('click', async () => {
     if (file.size <= 64 * 1000 * 1000){ chunkSize = file.size; totalChunks = 1; }
     else { chunkSize = 10 * 1000 * 1000; totalChunks = Math.floor(file.size / chunkSize); }
     if (captionSnapshot)
-      log('Caption validated (' + captionSnapshot.length + '/' + MAX_CAPTION_UTF16 + ' UTF-16 code units) and kept in this tab for copy-paste; it is not sent to the inbox draft endpoint.');
-    log('POST /api/upload/init via backend proxy  (video.upload -> POST /v2/post/publish/inbox/video/init/, FILE_UPLOAD, ' + totalChunks + ' chunk(s))');
-    $('uploadStatus').textContent = 'Initializing upload with TikTok…';
-    const initRes = await fetch(proxy.base + '/api/upload/init', {
-      method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json; charset=UTF-8' },
-      body: JSON.stringify({
+      log('Caption validated (' + captionSnapshot.length + '/' + MAX_CAPTION_UTF16 + ' UTF-16 code units)' + (direct ? ' and sent as the Direct Post title exactly as written above.' : ' and kept in this tab for copy-paste; it is not sent to the inbox draft endpoint.'));
+    if (direct)
+      log('POST /api/publish/init via backend proxy  (video.publish -> POST /v2/post/publish/video/init/, FILE_UPLOAD, ' + totalChunks + ' chunk(s), privacy ' + postInfo.privacy_level + ', comment ' + (postInfo.disable_comment ? 'off' : 'on') + ', duet ' + (postInfo.disable_duet ? 'off' : 'on') + ', stitch ' + (postInfo.disable_stitch ? 'off' : 'on') + ', brand_organic ' + postInfo.brand_organic_toggle + ', branded_content ' + postInfo.brand_content_toggle + ')');
+    else
+      log('POST /api/upload/init via backend proxy  (video.upload -> POST /v2/post/publish/inbox/video/init/, FILE_UPLOAD, ' + totalChunks + ' chunk(s))');
+    statusEl.textContent = direct ? 'Initializing Direct Post with TikTok…' : 'Initializing upload with TikTok…';
+    const initBody = direct ? {
+      post_info: postInfo,
+      source_info: {
+        source: 'FILE_UPLOAD',
         video_size: file.size,
         chunk_size: chunkSize,
         total_chunk_count: totalChunks
-      })
+      },
+      consent_to_post: true,
+      video_duration_sec: videoDurationSec
+    } : {
+      video_size: file.size,
+      chunk_size: chunkSize,
+      total_chunk_count: totalChunks
+    };
+    const initRes = await fetch(proxy.base + (direct ? '/api/publish/init' : '/api/upload/init'), {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json; charset=UTF-8' },
+      body: JSON.stringify(initBody)
     });
     const init = await initRes.json().catch(() => ({}));
     log('← HTTP ' + initRes.status + ' ' + JSON.stringify(init.error || {}));
     if (!init.data || !init.data.upload_url)
-      throw new Error('Upload init failed: ' + JSON.stringify(init.error || init));
+      throw new Error((direct ? 'Direct Post init failed: ' : 'Upload init failed: ') + JSON.stringify(init.error || init) + (direct ? ' Nothing was posted; you can retry or send the video as a draft instead.' : ''));
     const publishId = init.data.publish_id;
     const uploadStartedAt = Date.now();
     log('publish_id received: ' + publishId);
@@ -420,7 +643,7 @@ $('uploadBtn').addEventListener('click', async () => {
       const start = i * chunkSize;
       const end = (i === totalChunks - 1) ? file.size : start + chunkSize;
       const blob = file.slice(start, end);
-      $('uploadStatus').textContent = 'Uploading chunk ' + (i+1) + ' of ' + totalChunks + '…';
+      statusEl.textContent = 'Uploading chunk ' + (i+1) + ' of ' + totalChunks + '…';
       const chunkHeaders = {
         'Content-Type': file.type || 'video/mp4',
         'Content-Range': 'bytes ' + start + '-' + (end - 1) + '/' + file.size
@@ -440,7 +663,7 @@ $('uploadBtn').addEventListener('click', async () => {
           const elapsed = (Date.now() - uploadStartedAt) / 1000;
           const rate = elapsed > 0 ? sent / elapsed : 0;
           const eta = rate > 0 ? Math.ceil((file.size - sent) / rate) : 0;
-          $('uploadStatus').textContent = 'Uploading chunk ' + (i+1) + ' of ' + totalChunks +
+          statusEl.textContent = 'Uploading chunk ' + (i+1) + ' of ' + totalChunks +
             ' — ' + (sent/1048576).toFixed(1) + ' / ' + (file.size/1048576).toFixed(1) + ' MB (' +
             bar.value.toFixed(1) + '%)' + (rate ? ' • ' + (rate/1048576).toFixed(1) + ' MB/s • ~' + eta + 's left' : '');
         };
@@ -477,52 +700,502 @@ $('uploadBtn').addEventListener('click', async () => {
       bar.value = Math.round((end / file.size) * 1000) / 10;
     }
     bar.value = 100;
-    $('uploadStatus').textContent = 'Upload complete. Checking processing status…';
+    statusEl.textContent = 'Upload complete. Checking processing status…';
     let status = 'PROCESSING_UPLOAD';
+    let failReason = '';
+    let publicPostId = '';
     const statusDeadline = Date.now() + 5 * 60 * 1000;
     let pollWait = 3000;
     while (Date.now() < statusDeadline){
       try {
-        const stRes = await fetchWithRetry(proxy.base + '/api/upload/status', {
+        const stRes = await fetchWithRetry(proxy.base + (direct ? '/api/publish/status' : '/api/upload/status'), {
           method: 'POST',
           headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json; charset=UTF-8' },
           body: JSON.stringify({ publish_id: publishId })
-        }, 'POST /api/upload/status');
+        }, direct ? 'POST /api/publish/status' : 'POST /api/upload/status');
         const st = await stRes.json().catch(() => ({}));
         status = (st.data && st.data.status) || status;
-        log('POST /api/upload/status via backend proxy ← ' + status);
+        if (st.data && st.data.fail_reason) failReason = st.data.fail_reason;
+        if (st.data && Array.isArray(st.data.publicaly_available_post_id) && st.data.publicaly_available_post_id.length)
+          publicPostId = st.data.publicaly_available_post_id[0];
+        log('POST ' + (direct ? '/api/publish/status' : '/api/upload/status') + ' via backend proxy ← ' + status);
       } catch (pollErr){
         log('Status check failed (' + pollErr.message + '); will keep polling.');
       }
-      if (status === 'SEND_TO_USER_INBOX' || status === 'PUBLISH_COMPLETE' || status === 'FAILED') break;
+      if (status === 'FAILED' || status === 'PUBLISH_COMPLETE' || (!direct && status === 'SEND_TO_USER_INBOX')) break;
       await sleep(pollWait);
       pollWait = Math.min(15000, Math.round(pollWait * 1.5));
     }
-    if (status === 'FAILED') throw new Error('TikTok reported processing FAILED for publish_id ' + publishId);
-    if (status !== 'SEND_TO_USER_INBOX' && status !== 'PUBLISH_COMPLETE'){
+    if (status === 'FAILED') throw new Error('TikTok reported processing FAILED for publish_id ' + publishId + (failReason ? ' (reason: ' + failReason + ')' : '') + '. Do not blindly retry: fix the stated cause first, or send the video as a draft.');
+    const delivered = direct ? status === 'PUBLISH_COMPLETE'
+                             : (status === 'SEND_TO_USER_INBOX' || status === 'PUBLISH_COMPLETE');
+    if (!delivered){
       // Honest timeout: bytes are uploaded but delivery is unconfirmed.
       // Do not claim success and do not re-upload (that would add another
-      // pending draft); the draft may still arrive in the inbox.
-      setStatus($('uploadStatus'), 'Uploaded, but TikTok still reports ' + status + ' after 5 minutes. Do not upload again yet — check your TikTok inbox for the draft first (publish_id ' + publishId + ').', 'err');
+      // pending draft or a duplicate post); it may still arrive.
+      setStatus(statusEl, 'Uploaded, but TikTok still reports ' + status + ' after 5 minutes. Do not ' + (direct ? 'post' : 'upload') + ' again yet — check ' + (direct ? 'your TikTok profile' : 'your TikTok inbox for the draft') + ' first (publish_id ' + publishId + ').', 'err');
       log('Status polling timed out at ' + status + ' for publish_id=' + publishId + '; delivery unconfirmed, no re-upload attempted.');
       return;
     }
-    setStatus($('uploadStatus'), 'Done — status: ' + status, 'ok');
-    $('successMeta').textContent = 'publish_id: ' + publishId + ' • status: ' + status + ' • file: ' + file.name;
+    setStatus(statusEl, direct ? 'Posted — TikTok status: ' + status + '. It may take a few minutes to appear on your profile.' : 'Done — status: ' + status, 'ok');
+    $('successTitle').textContent = direct ? 'Posted to your TikTok profile.' : 'Draft sent to your TikTok inbox.';
+    $('successNext').textContent = direct
+      ? 'TikTok has finished publishing. Processing can take a few minutes before the video is visible on your profile — check there before posting anything again.'
+      : 'Open TikTok on your phone, go to your inbox notifications, open the draft, paste your caption, add your cover, and publish it manually when you are ready.';
+    $('successMeta').textContent = 'publish_id: ' + publishId + ' • status: ' + status + ' • file: ' + file.name +
+      (direct ? ' • privacy: ' + postInfo.privacy_level : '') +
+      (publicPostId ? ' • post_id: ' + publicPostId : '');
     $('captionOutput').value = captionSnapshot;
-    $('captionSuccess').style.display = captionSnapshot ? 'block' : 'none';
+    // Copy-ready caption is a draft-only flow; Direct Post already sent it
+    // as the post title.
+    $('captionSuccess').style.display = (!direct && captionSnapshot) ? 'block' : 'none';
     $('copyCaptionStatus').textContent = '';
     $('successBox').style.display = 'block';
-    log('Draft delivered to TikTok inbox. publish_id=' + publishId + ' status=' + status);
+    log(direct ? 'Direct Post complete. publish_id=' + publishId + ' status=' + status
+               : 'Draft delivered to TikTok inbox. publish_id=' + publishId + ' status=' + status);
+    if (direct) resetDirectSelections();
   } catch (e){
-    setStatus($('uploadStatus'), e.message, 'err');
+    setStatus(statusEl, e.message, 'err');
     log('ERROR: ' + e.message);
   } finally {
     uploadInProgress = false;
-    $('pendingAck').checked = false;
+    if (!direct) $('pendingAck').checked = false;
+    if (direct) $('rightsAck').checked = false;
     updateUploadEnabled();
   }
+}
+$('uploadBtn').addEventListener('click', () => performUpload('draft'));
+
+// ---------- Direct Post (audit-ready UX) ----------
+// TikTok Content Sharing Guidelines implemented here:
+//  * latest creator info is loaded when the Direct Post panel is rendered
+//    and re-checked immediately before posting; the creator nickname is
+//    shown so the user knows which account receives the post;
+//  * privacy options come only from creator_info.privacy_level_options,
+//    in a dropdown with NO default — the user must choose every time;
+//  * Allow comment/Duet/Stitch start unchecked and are greyed out when
+//    creator info says the creator disabled them in TikTok settings;
+//  * video duration is checked against max_video_post_duration_sec;
+//  * commercial disclosure is off by default; turning it on requires
+//    Your brand and/or Branded content, with TikTok's label prompts, and
+//    branded content cannot be private;
+//  * the Music Usage Confirmation declaration (plus Branded Content
+//    Policy when branded) sits directly above the explicit Post button;
+//  * nothing is sent until the user presses Post, and processing time is
+//    explained after posting.
+const PRIVACY_LABELS = {
+  PUBLIC_TO_EVERYONE: 'Everyone (public)',
+  MUTUAL_FOLLOW_FRIENDS: 'Friends (mutual followers)',
+  FOLLOWER_OF_CREATOR: 'Followers',
+  SELF_ONLY: 'Only me (private)'
+};
+function privacyLabel(v){ return PRIVACY_LABELS[v] || v; }
+function errorText(err){
+  if (!err) return '';
+  if (typeof err === 'string') return err;
+  return (err.code || '') + (err.message ? ': ' + err.message : '');
+}
+
+function resetDirectSelections(){
+  $('privacySelect').value = '';
+  ['allowComment','allowDuet','allowStitch','disclosureToggle','brandOrganic','brandContent','rightsAck','isAigc']
+    .forEach(id => { $(id).checked = false; });
+  $('coverTimestamp').value = '';
+  updateDirectUi();
+}
+
+function applyCreatorInfo(info, resetSelections){
+  creatorInfo = info;
+  creatorInfoError = '';
+  const nickname = info.creator_nickname || sessionStorage.getItem('cf_display_name') || 'your TikTok account';
+  $('directNickname').textContent = nickname + (info.creator_username ? ' (@' + info.creator_username + ')' : '');
+  $('directAvatar').src = info.creator_avatar_url || sessionStorage.getItem('cf_avatar') || 'favicon.svg';
+  $('directAccountBox').style.display = 'flex';
+  const maxDur = Number(info.max_video_post_duration_sec);
+  $('directAccountMeta').textContent = 'Latest creator info loaded from TikTok just now.' +
+    (maxDur > 0 ? ' Maximum video duration for this account: ' + maxDur + ' seconds.' : '');
+  const select = $('privacySelect');
+  const previous = resetSelections ? '' : select.value;
+  select.textContent = '';
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = 'Select who can view this post';
+  select.appendChild(placeholder);
+  (info.privacy_level_options || []).forEach(v => {
+    const o = document.createElement('option');
+    o.value = v;
+    o.textContent = privacyLabel(v);
+    o.title = v === 'SELF_ONLY' ? 'Branded content visibility cannot be set to private.' : v;
+    select.appendChild(o);
+  });
+  select.disabled = false;
+  select.value = (info.privacy_level_options || []).includes(previous) ? previous : '';
+  const interactions = [
+    ['allowComment','allowCommentRow', info.comment_disabled, 'comments'],
+    ['allowDuet','allowDuetRow', info.duet_disabled, 'Duet'],
+    ['allowStitch','allowStitchRow', info.stitch_disabled, 'Stitch']
+  ];
+  interactions.forEach(([id,rowId,disabled,label]) => {
+    const box = $(id);
+    if (resetSelections) box.checked = false;
+    box.disabled = !!disabled;
+    if (disabled) box.checked = false;
+    $(rowId).classList.toggle('disabled', !!disabled);
+    $(rowId).title = disabled ? 'You disabled ' + label + ' in your TikTok settings, so ClipForge cannot enable it here.' : '';
+  });
+  if (resetSelections){
+    ['disclosureToggle','brandOrganic','brandContent','rightsAck','isAigc'].forEach(id => { $(id).checked = false; });
+    $('coverTimestamp').value = '';
+  }
+  setStatus($('directCreatorStatus'),
+    'Creator info loaded for ' + nickname + '. Choose who can view the post, turn on any interactions you want (all start off), and review the summary before posting.', 'ok');
+  updateDirectUi();
+}
+
+async function fetchCreatorInfo(opts){
+  opts = opts || {};
+  const token = sessionStorage.getItem('cf_access_token');
+  if (!token || !accountVerified){
+    creatorInfoError = 'Connect and verify your TikTok account in step 1 first.';
+    if (!opts.quiet) setStatus($('directCreatorStatus'), creatorInfoError, 'err');
+    updateDirectUi();
+    return null;
+  }
+  if (!hasScope('video.publish')){
+    creatorInfoError = 'This connection does not include video.publish yet, so TikTok creator info for Direct Post cannot be loaded.';
+    updateDirectUi();
+    return null;
+  }
+  try {
+    if (!opts.quiet) $('directCreatorStatus').textContent = 'Loading your latest TikTok creator info…';
+    log('POST /api/publish/creator-info via backend proxy  (video.publish -> POST /v2/post/publish/creator_info/query/)');
+    const res = await fetchWithRetry(backendUrl('/api/publish/creator-info'), {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json; charset=UTF-8' },
+      body: '{}'
+    }, 'POST /api/publish/creator-info');
+    const data = await res.json().catch(() => ({}));
+    const info = (data && data.data) || null;
+    const err = (data && data.error) || {};
+    log('← HTTP ' + res.status + ' ' + JSON.stringify(err));
+    if (!res.ok || (err.code && err.code !== 'ok') || !info || !Array.isArray(info.privacy_level_options) || !info.privacy_level_options.length){
+      // Includes "creator cannot post right now" errors from TikTok: stop
+      // this publishing attempt and tell the user to try later / use a
+      // draft. Never fall back to invented privacy options.
+      creatorInfo = null;
+      creatorInfoError = 'TikTok creator info is unavailable right now' +
+        (errorText(err) && errorText(err) !== 'ok' ? ' (' + errorText(err) + ')' : ' (HTTP ' + res.status + ')') +
+        '. Direct Post is paused — try again later, or send the video as a draft instead.';
+      if (!opts.quiet) setStatus($('directCreatorStatus'), creatorInfoError, 'err');
+      $('privacySelect').disabled = true;
+      updateDirectUi();
+      return null;
+    }
+    applyCreatorInfo(info, !!opts.resetSelections);
+    return info;
+  } catch (e){
+    creatorInfo = null;
+    creatorInfoError = 'Could not load TikTok creator info (' + e.message + '). Direct Post is paused — try again later, or send the video as a draft instead.';
+    if (!opts.quiet) setStatus($('directCreatorStatus'), creatorInfoError, 'err');
+    $('privacySelect').disabled = true;
+    updateDirectUi();
+    return null;
+  }
+}
+
+function collectPostInfo(){
+  const disclosure = $('disclosureToggle').checked;
+  const postInfo = {
+    title: normalizedCaption(),
+    privacy_level: $('privacySelect').value,
+    disable_comment: !$('allowComment').checked,
+    disable_duet: !$('allowDuet').checked,
+    disable_stitch: !$('allowStitch').checked,
+    brand_organic_toggle: disclosure && $('brandOrganic').checked,
+    brand_content_toggle: disclosure && $('brandContent').checked
+  };
+  postInfo.is_aigc = $('isAigc').checked;
+  const coverSec = parseFloat($('coverTimestamp').value);
+  if ($('coverTimestamp').value.trim() && isFinite(coverSec) && coverSec >= 0)
+    postInfo.video_cover_timestamp_ms = Math.round(coverSec * 1000);
+  return postInfo;
+}
+
+function directBlockers(ignoreInProgress){
+  const blockers = [];
+  if (!accountVerified) blockers.push('Connect and verify your TikTok account in step 1.');
+  else if (!hasScope('video.publish'))
+    blockers.push('This connection does not include the video.publish scope. Direct Post is not live until TikTok approves that scope and the Direct Post audit; reconnect with the upgrade button in step 1 after approval, or use Draft mode.');
+  if (!$('videoFile').files.length) blockers.push('Choose a video file in step 2.');
+  if (!captionValid()) blockers.push('Fix the caption length or unsupported characters.');
+  else if (!normalizedCaption()) blockers.push('Write a caption/title for the post in step 2 — Direct Post sends it as the post title.');
+  if (hasScope('video.publish') && !creatorInfo)
+    blockers.push(creatorInfoError || 'Load your TikTok creator info first (button above), so privacy and interaction options match your account.');
+  if (creatorInfo){
+    const privacy = $('privacySelect').value;
+    if (!privacy) blockers.push('Choose who can view this post — there is intentionally no default.');
+    else if (!(creatorInfo.privacy_level_options || []).includes(privacy))
+      blockers.push('The selected privacy level is no longer offered for your account; choose again.');
+    if (creatorInfo.comment_disabled && $('allowComment').checked) blockers.push('Comments are disabled in your TikTok settings.');
+    if (creatorInfo.duet_disabled && $('allowDuet').checked) blockers.push('Duet is disabled in your TikTok settings.');
+    if (creatorInfo.stitch_disabled && $('allowStitch').checked) blockers.push('Stitch is disabled in your TikTok settings.');
+    const maxDur = Number(creatorInfo.max_video_post_duration_sec);
+    if ($('videoFile').files.length && videoDurationSec === null)
+      blockers.push('ClipForge could not read the video duration in this browser, so it cannot verify it against your account limit. Preview the video above, or send it as a draft instead.');
+    else if (maxDur > 0 && videoDurationSec !== null && videoDurationSec > maxDur)
+      blockers.push('This video is ' + videoDurationSec.toFixed(1) + ' seconds, longer than your account maximum of ' + maxDur + ' seconds. Shorten it or send it as a draft.');
+  }
+  if ($('disclosureToggle').checked && !$('brandOrganic').checked && !$('brandContent').checked)
+    blockers.push('Content disclosure is on: indicate if your content promotes yourself, a third party, or both.');
+  if ($('disclosureToggle').checked && $('brandContent').checked && $('privacySelect').value === 'SELF_ONLY')
+    blockers.push('Branded content visibility cannot be set to private. Choose Everyone/Friends/Followers or untick Branded content.');
+  const coverRaw = $('coverTimestamp').value.trim();
+  if (coverRaw){
+    const coverSec = Number(coverRaw);
+    if (!isFinite(coverSec) || coverSec < 0)
+      blockers.push('Cover frame time must be a number of seconds (0 or more), or left empty.');
+    else if (videoDurationSec !== null && coverSec > videoDurationSec)
+      blockers.push('Cover frame time is beyond the end of the video (' + videoDurationSec.toFixed(1) + ' seconds).');
+  }
+  if (backendCapabilities && backendCapabilities.direct_post_audited === false &&
+      $('privacySelect').value && $('privacySelect').value !== 'SELF_ONLY')
+    blockers.push('ClipForge has not passed TikTok\'s Direct Post audit yet, so TikTok only allows private (Only me) Direct Posts from private accounts. Choose Only me for a test post, or use Draft mode.');
+  if (!$('rightsAck').checked)
+    blockers.push('Tick the confirmation above the Post button (your content, music rights, accurate caption/disclosure).');
+  if (uploadInProgress && !ignoreInProgress) blockers.push('An upload is already in progress.');
+  return blockers;
+}
+
+function updateDirectUi(){
+  const panel = $('directPanel');
+  if (!panel) return;
+  const scopeMissing = accountVerified && !hasScope('video.publish');
+  $('directScopeWarn').style.display = scopeMissing ? 'block' : 'none';
+  // Commercial disclosure sub-options + TikTok label prompts.
+  const disclosure = $('disclosureToggle').checked;
+  $('disclosureOptions').style.display = disclosure ? 'block' : 'none';
+  const yourBrand = disclosure && $('brandOrganic').checked;
+  const branded = disclosure && $('brandContent').checked;
+  $('disclosureLabel').textContent = branded
+    ? 'Your video will be labeled as “Paid partnership”.'
+    : (yourBrand ? 'Your video will be labeled as “Promotional content”.' : '');
+  $('disclosureHint').style.display = (disclosure && !yourBrand && !branded) ? 'block' : 'none';
+  const privateChosen = $('privacySelect').value === 'SELF_ONLY';
+  $('brandContent').disabled = privateChosen;
+  $('brandContentRow').classList.toggle('disabled', privateChosen);
+  $('brandContentRow').title = privateChosen ? 'Branded content visibility cannot be set to private.' : '';
+  const selfOnly = Array.from($('privacySelect').options).find(o => o.value === 'SELF_ONLY');
+  if (selfOnly) selfOnly.disabled = branded;
+  $('brandedPrivacyNote').style.display = (branded && privateChosen) || privateChosen ? 'block' : 'none';
+  // Declaration directly above the Post button, wording per TikTok.
+  const decl = $('musicDeclaration');
+  decl.textContent = '';
+  decl.appendChild(document.createTextNode(branded
+    ? "By posting, you agree to TikTok's " : "By posting, you agree to TikTok's "));
+  if (branded){
+    const a = document.createElement('a');
+    a.href = 'https://www.tiktok.com/legal/page/global/bc-policy/en';
+    a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Branded Content Policy';
+    decl.appendChild(a);
+    decl.appendChild(document.createTextNode(' and '));
+  }
+  const m = document.createElement('a');
+  m.href = 'https://www.tiktok.com/legal/page/global/music-usage-confirmation/en';
+  m.target = '_blank'; m.rel = 'noopener'; m.textContent = 'Music Usage Confirmation';
+  decl.appendChild(m);
+  decl.appendChild(document.createTextNode('.'));
+  // Consent summary (textContent only: caption/account are user data).
+  const list = $('consentSummaryList');
+  list.textContent = '';
+  const file = $('videoFile').files[0];
+  const nickname = (creatorInfo && creatorInfo.creator_nickname) ||
+    sessionStorage.getItem('cf_display_name') || '(connect your account)';
+  const rows = [
+    'Account: ' + nickname,
+    'Video: ' + (file ? file.name + ' (' + (file.size/1048576).toFixed(2) + ' MB' +
+      (videoDurationSec !== null ? ', ' + videoDurationSec.toFixed(1) + ' seconds' : ', duration not read yet') + ')' : '(none selected)'),
+    'Caption/title: ' + (normalizedCaption() || '(empty)'),
+    'Who can view: ' + ($('privacySelect').value ? privacyLabel($('privacySelect').value) : '(not chosen yet — you must choose)'),
+    'Interactions: comments ' + ($('allowComment').checked ? 'allowed' : 'off') +
+      ', Duet ' + ($('allowDuet').checked ? 'allowed' : 'off') +
+      ', Stitch ' + ($('allowStitch').checked ? 'allowed' : 'off'),
+    'Disclosure: ' + (!disclosure ? 'none — this post does not promote a brand, product or service'
+      : [yourBrand ? 'Your brand' : null, branded ? 'Branded content' : null].filter(Boolean).join(' + ') || '(on, but nothing chosen yet)') +
+      ($('disclosureLabel').textContent ? ' — ' + $('disclosureLabel').textContent : ''),
+    'AI-generated label: ' + ($('isAigc').checked ? 'yes' : 'no') +
+      ' • Cover frame: ' + ($('coverTimestamp').value.trim() ? $('coverTimestamp').value.trim() + 's' : 'first frame')
+  ];
+  rows.forEach(r => { const li = document.createElement('li'); li.textContent = r; list.appendChild(li); });
+  const blockers = directBlockers();
+  $('directPostBtn').disabled = blockers.length > 0;
+  $('directPostBtn').title = blockers.length ? blockers[0] : 'Post this video to TikTok with exactly the settings above';
+  if (postMode === 'direct' && !uploadInProgress && blockers.length && accountVerified)
+    setStatus($('directStatus'), 'Not ready to post: ' + blockers[0], '');
+  else if (postMode === 'direct' && !uploadInProgress && !blockers.length)
+    setStatus($('directStatus'), 'Ready. Pressing Post to TikTok now is the only thing that publishes this video.', 'ok');
+}
+
+function setPostMode(mode){
+  postMode = mode;
+  $('modeDraft').checked = mode === 'draft';
+  $('modeDirect').checked = mode === 'direct';
+  $('modeDraftCard').classList.toggle('sel', mode === 'draft');
+  $('modeDirectCard').classList.toggle('sel', mode === 'direct');
+  $('directPanel').style.display = mode === 'direct' ? 'block' : 'none';
+  $('modeIntro').textContent = mode === 'direct'
+    ? 'Select a video file you created and edited yourself (MP4, MOV or WebM), write its caption, then choose privacy, interactions and disclosures in step 3. Nothing is posted until you press Post to TikTok now there.'
+    : 'Select a video file you created and edited yourself (MP4, MOV or WebM). It will be uploaded to the connected account\'s TikTok inbox as a draft using the Content Posting API video.upload scope.';
+  $('captionModeNote').textContent = mode === 'direct'
+    ? 'In Direct Post mode this caption is sent to TikTok as the post title exactly as written. Edit it freely before posting; ClipForge adds no hashtags, watermarks or promotional text.'
+    : 'TikTok\'s inbox video draft API accepts source_info only, so ClipForge cannot attach this caption to the draft. It stays in this browser tab and is shown copy-ready after the draft is delivered, ready to paste in the TikTok app.';
+  updateUploadEnabled();
+  if (mode === 'direct') enterDirectMode();
+}
+function enterDirectMode(){
+  // Latest creator info every time the post page is rendered, with
+  // privacy/interactions/disclosure reset to their no-default/off state.
+  if (accountVerified && hasScope('video.publish')) fetchCreatorInfo({resetSelections:true});
+  else updateDirectUi();
+}
+document.querySelectorAll('input[name="postMode"]').forEach(r =>
+  r.addEventListener('change', () => setPostMode(r.value)));
+$('directFallbackBtn').addEventListener('click', () => setPostMode('draft'));
+$('directDraftFallbackBtn').addEventListener('click', () => setPostMode('draft'));
+$('refreshCreatorBtn').addEventListener('click', () => fetchCreatorInfo({resetSelections:false}));
+['privacySelect','allowComment','allowDuet','allowStitch','disclosureToggle','brandOrganic','brandContent','rightsAck','isAigc']
+  .forEach(id => $(id).addEventListener('change', updateDirectUi));
+$('coverTimestamp').addEventListener('input', updateDirectUi);
+$('directPostBtn').addEventListener('click', () => performUpload('direct'));
+$('videoPreview').addEventListener('loadedmetadata', noteVideoDuration);
+$('directPreview').addEventListener('loadedmetadata', noteVideoDuration);
+
+// ---------- Analytics (placeholder until scopes are approved) ----------
+function updateAnalyticsIntro(){
+  if (hasScope('video.list'))
+    $('analyticsIntro').textContent = 'Your connection includes video.list' +
+      (hasScope('user.info.stats') ? ' and user.info.stats' : ' (user.info.stats is not granted, so account totals may be unavailable)') +
+      '. Press Load my analytics to fetch your own public videos and counts from TikTok. Nothing is loaded automatically and no numbers are stored by ClipForge.';
+}
+function fmtCount(v){
+  const n = Number(v);
+  return isFinite(n) ? n.toLocaleString('en-US') : '—';
+}
+function renderAnalytics(payload){
+  const body = $('analyticsBody');
+  body.textContent = '';
+  const data = (payload && payload.data) || payload || {};
+  const user = data.user || data.stats || data.profile || null;
+  const videos = data.videos || data.video_list || [];
+  if (user && (user.follower_count !== undefined || user.likes_count !== undefined || user.video_count !== undefined)){
+    const grid = document.createElement('div'); grid.className = 'statgrid';
+    [['Followers', user.follower_count], ['Following', user.following_count],
+     ['Total likes', user.likes_count], ['Public videos', user.video_count]].forEach(([label, v]) => {
+      if (v === undefined) return;
+      const card = document.createElement('div'); card.className = 'statcard';
+      const b = document.createElement('b'); b.textContent = fmtCount(v);
+      card.appendChild(b); card.appendChild(document.createTextNode(label));
+      grid.appendChild(card);
+    });
+    body.appendChild(grid);
+  }
+  if (Array.isArray(videos) && videos.length){
+    const table = document.createElement('table'); table.className = 'analytics';
+    const head = document.createElement('tr');
+    ['Video', 'Views', 'Likes', 'Comments', 'Shares'].forEach(h => {
+      const th = document.createElement('th'); th.textContent = h; head.appendChild(th);
+    });
+    table.appendChild(head);
+    videos.forEach(v => {
+      const tr = document.createElement('tr');
+      const titleCell = document.createElement('td');
+      const label = v.title || v.video_description || v.id || '(untitled)';
+      if (v.share_url && /^https:\/\//.test(v.share_url)){
+        const a = document.createElement('a');
+        a.href = v.share_url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = label;
+        titleCell.appendChild(a);
+      } else titleCell.textContent = label;
+      if (v.create_time){
+        const when = document.createElement('div'); when.className = 'note';
+        when.textContent = new Date(Number(v.create_time) * 1000).toLocaleDateString();
+        titleCell.appendChild(when);
+      }
+      tr.appendChild(titleCell);
+      [v.view_count, v.like_count, v.comment_count, v.share_count].forEach(n => {
+        const td = document.createElement('td'); td.textContent = fmtCount(n); tr.appendChild(td);
+      });
+      table.appendChild(tr);
+    });
+    body.appendChild(table);
+  }
+  return body.childNodes.length > 0;
+}
+$('loadAnalyticsBtn').addEventListener('click', async () => {
+  const token = sessionStorage.getItem('cf_access_token');
+  if (!token || !accountVerified){
+    setStatus($('analyticsStatus'), 'Connect and verify your TikTok account in step 1 first. Analytics only ever show your own account.', 'err');
+    return;
+  }
+  if (!hasScope('video.list')){
+    setStatus($('analyticsStatus'), 'Analytics are not available on this connection: it does not include the video.list scope. That scope is not live until TikTok approves it for ClipForge; after approval, reconnect with “Reconnect to enable Direct Post & analytics” in step 1. Drafts and (once approved) Direct Post do not depend on this panel.', 'err');
+    return;
+  }
+  $('loadAnalyticsBtn').disabled = true;
+  $('analyticsStatus').textContent = 'Loading your analytics from TikTok…';
+  try {
+    log('POST /api/analytics/videos via backend proxy  (video.list -> POST /v2/video/list/)' +
+        (hasScope('user.info.stats') ? ' + GET /api/analytics/profile (user.info.stats)' : ''));
+    const res = await fetchWithRetry(backendUrl('/api/analytics/videos'), {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json; charset=UTF-8' },
+      body: JSON.stringify({ max_count: 20 })
+    }, 'POST /api/analytics/videos');
+    const data = await res.json().catch(() => ({}));
+    log('← HTTP ' + res.status + ' ' + JSON.stringify(data.error || {}));
+    let merged = data;
+    if (res.ok && hasScope('user.info.stats')){
+      try {
+        const profRes = await fetchWithRetry(backendUrl('/api/analytics/profile'), {
+          headers: { 'Authorization': 'Bearer ' + token }
+        }, 'GET /api/analytics/profile');
+        const prof = await profRes.json().catch(() => ({}));
+        if (profRes.ok && prof.data && prof.data.user)
+          merged = { data: { videos: (data.data && data.data.videos) || [], user: prof.data.user } };
+      } catch (e){ log('Analytics profile totals unavailable (' + e.message + '); showing video counts only.'); }
+    }
+    if (!res.ok || !renderAnalytics(merged)){
+      $('analyticsBody').textContent = '';
+      setStatus($('analyticsStatus'), 'Analytics are unavailable right now' +
+        (errorText(data.error) && errorText(data.error) !== 'ok' ? ' (' + errorText(data.error) + ')' : ' (HTTP ' + res.status + ')') +
+        '. This does not affect draft uploads or Direct Post; try again later.', 'err');
+      return;
+    }
+    setStatus($('analyticsStatus'), 'Analytics loaded from TikTok for the connected account. Counts are TikTok\'s public counts at load time.', 'ok');
+  } catch (e){
+    setStatus($('analyticsStatus'), 'Analytics are unavailable right now (' + e.message + '). This does not affect draft uploads or Direct Post; try again later.', 'err');
+  } finally {
+    $('loadAnalyticsBtn').disabled = false;
+  }
 });
+
+// Learn (without blocking anything) whether the backend reports TikTok
+// approval for Direct Post/analytics as live. Failure is fine: draft mode
+// is the default and the upgrade button explains the pending state.
+(async () => {
+  try {
+    const res = await fetch(backendUrl('/api/config'));
+    const cfg = await res.json().catch(() => ({}));
+    if (res.ok && cfg && typeof cfg === 'object'){
+      backendCapabilities = cfg;
+      const live = (Array.isArray(cfg.requested_scopes) && cfg.requested_scopes.includes('video.publish')) ||
+        (Array.isArray(cfg.scopes) && cfg.scopes.includes('video.publish'));
+      if (live){
+        $('scopeUpgradeNote').textContent = 'TikTok has approved Direct Post/analytics scopes for ClipForge, so connecting now also requests video.publish, video.list and user.info.stats on TikTok\'s authorization page, where you can review them. Existing draft-only connections can reconnect with the upgrade button to enable step 3 and analytics.';
+        log('Backend reports Direct Post scopes as live' + (cfg.version ? ' (backend version ' + cfg.version + ')' : '') + '.');
+      }
+    }
+  } catch (e){ /* capability probe is best-effort only */ }
+})();
+
 
 if (sessionStorage.getItem('cf_access_token')){
   log('Existing TikTok session found in this tab. Loading profile…');
