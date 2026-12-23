@@ -14,7 +14,8 @@
 .panel h2{margin:0 0 8px;font-size:1.45rem}
 .stepnum{display:inline-flex;width:30px;height:30px;border-radius:50%;background:#ff0050;color:#fff;font-weight:800;align-items:center;justify-content:center;margin-right:10px;vertical-align:-7px}
 label{display:block;font-weight:700;margin:16px 0 6px}
-input[type=text],input[type=password],input[type=url]{width:100%;padding:12px 14px;border:1px solid #cfcfe0;border-radius:10px;font-size:1rem;font-family:ui-monospace,Menlo,monospace}
+input[type=text],input[type=password],input[type=url],textarea{width:100%;padding:12px 14px;border:1px solid #cfcfe0;border-radius:10px;font-size:1rem;font-family:ui-monospace,Menlo,monospace;box-sizing:border-box}
+textarea{resize:vertical;line-height:1.45}
 input[type=file]{margin:14px 0;font-size:1rem}
 .btn2{display:inline-block;margin:18px 8px 0 0;padding:13px 26px;border-radius:999px;background:#ff0050;color:#fff;font-weight:700;border:0;cursor:pointer;font-size:1rem}
 .btn2:disabled{background:#c9c9d6;cursor:not-allowed}
@@ -91,6 +92,10 @@ video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
 <input type="file" id="videoFile" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm">
 <div><video id="videoPreview" controls muted playsinline></video></div>
 <p class="note" id="fileMeta"></p>
+<label for="captionInput">Caption / description (optional)</label>
+<textarea id="captionInput" rows="4" placeholder="Write the hook first, then hashtags…"></textarea>
+<p class="note"><span id="captionCount">0 / 2200</span> UTF-16 code units. TikTok's inbox video draft API accepts <span class="scope">source_info</span> only, so ClipForge cannot attach this caption to the draft. It stays in this browser tab and is shown copy-ready after the draft is delivered, ready to paste in the TikTok app.</p>
+<p class="note" id="captionError"></p>
 <div class="warn" id="pendingWarn">
 <b>Before uploading: check your TikTok inbox for pending drafts.</b>
 <p class="note">TikTok rejects new inbox drafts when too many earlier drafts are still pending (error <span class="scope">spam_risk_too_many_pending_share</span>; keep fewer than 5 pending drafts from the last 24 hours). Open or discard old pending drafts in the TikTok app first, then confirm below. ClipForge cannot see your pending drafts, so this check is yours.</p>
@@ -103,7 +108,13 @@ video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
 <div class="success" id="successBox">
 <b>Draft sent to your TikTok inbox.</b>
 <p class="note" id="successMeta"></p>
-<p>Open TikTok on your phone, go to your inbox notifications, open the draft, add your caption and cover, and publish it manually when you are ready.</p>
+<p>Open TikTok on your phone, go to your inbox notifications, open the draft, paste your caption, add your cover, and publish it manually when you are ready.</p>
+<div id="captionSuccess" style="display:none">
+<label for="captionOutput">Copy-ready caption</label>
+<textarea id="captionOutput" rows="4" readonly></textarea>
+<button class="btn2 ghost2" id="copyCaptionBtn" type="button">Copy caption</button>
+<p class="note" id="copyCaptionStatus"></p>
+</div>
 </div>
 </section>
 
@@ -140,8 +151,32 @@ function setStatus(el, msg, cls){
   span.textContent = msg;
   el.appendChild(span);
 }
+const MAX_CAPTION_UTF16 = 2200;
+function normalizedCaption(){
+  return $('captionInput').value.replace(/\r\n?/g, '\n').trim();
+}
+function captionValid(){
+  const caption = normalizedCaption();
+  // JavaScript string length counts UTF-16 code units, matching TikTok's
+  // video-caption limit. Control characters other than newline/tab are
+  // rejected rather than silently altered.
+  return caption.length <= MAX_CAPTION_UTF16 &&
+    !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(caption);
+}
+function updateCaptionUi(){
+  const caption = normalizedCaption();
+  $('captionCount').textContent = caption.length + ' / ' + MAX_CAPTION_UTF16;
+  let message = '';
+  if (caption.length > MAX_CAPTION_UTF16)
+    message = 'Caption is too long by ' + (caption.length - MAX_CAPTION_UTF16) + ' UTF-16 code units.';
+  else if (!captionValid())
+    message = 'Caption contains unsupported control characters.';
+  setStatus($('captionError'), message, message ? 'err' : '');
+  sessionStorage.setItem('cf_caption', $('captionInput').value);
+  updateUploadEnabled();
+}
 function updateUploadEnabled(){
-  const ready = accountVerified && $('videoFile').files.length > 0 && $('pendingAck').checked && !uploadInProgress;
+  const ready = accountVerified && $('videoFile').files.length > 0 && $('pendingAck').checked && captionValid() && !uploadInProgress;
   $('uploadBtn').disabled = !ready;
   $('pendingWarn').style.display = (accountVerified && $('videoFile').files.length) ? 'block' : 'none';
 }
@@ -187,6 +222,9 @@ function loadCreds(){
   $('uploadProxyUrl').value = sessionStorage.getItem('cf_upload_proxy_url') || '';
 }
 loadCreds();
+$('captionInput').value = sessionStorage.getItem('cf_caption') || '';
+$('captionInput').addEventListener('input', updateCaptionUi);
+updateCaptionUi();
 $('uploadProxyUrl').addEventListener('input', () => {
   sessionStorage.setItem('cf_upload_proxy_url', $('uploadProxyUrl').value.trim());
 });
@@ -217,7 +255,10 @@ function backendUrl(path){ return backendProxy().base + path; }
 $('connectBtn').addEventListener('click', async () => {
   saveCreds();
   let key = $('clientKey').value.trim();
-  const hasOperatorCreds = !!(key && $('clientSecret').value.trim());
+  const usingDefaultBackend = !$('uploadProxyUrl').value.trim() ||
+    $('uploadProxyUrl').value.trim().replace(/\/+$/, '') === DEFAULT_BACKEND_URL;
+  const hasOperatorCreds = !usingDefaultBackend &&
+    !!(key && $('clientSecret').value.trim());
   if (!hasOperatorCreds){
     // Hosted build: the Worker holds TIKTOK_CLIENT_KEY/SECRET as secrets.
     // /api/config returns only the public client key (needed for the
@@ -300,6 +341,22 @@ async function fetchProfile(){
   return true;
 }
 
+$('copyCaptionBtn').addEventListener('click', async () => {
+  const caption = $('captionOutput').value;
+  if (!caption) return;
+  try {
+    await navigator.clipboard.writeText(caption);
+    setStatus($('copyCaptionStatus'), 'Caption copied. Paste it into the TikTok draft.', 'ok');
+  } catch (e) {
+    $('captionOutput').focus();
+    $('captionOutput').select();
+    const copied = document.execCommand && document.execCommand('copy');
+    setStatus($('copyCaptionStatus'),
+      copied ? 'Caption copied. Paste it into the TikTok draft.'
+             : 'Clipboard access was blocked. The caption is selected; copy it manually.',
+      copied ? 'ok' : 'err');
+  }
+});
 $('pendingAck').addEventListener('change', updateUploadEnabled);
 $('videoFile').addEventListener('change', () => {
   const f = $('videoFile').files[0];
@@ -322,6 +379,8 @@ $('uploadBtn').addEventListener('click', async () => {
   if (!token || !file) return;
   if (!accountVerified){ setStatus($('uploadStatus'), 'Account is not verified yet. Reconnect in step 1 so ClipForge can confirm which account receives the draft.', 'err'); return; }
   if (!$('pendingAck').checked){ setStatus($('uploadStatus'), 'Please check your pending TikTok drafts and tick the confirmation first (see the warning above).', 'err'); return; }
+  if (!captionValid()){ setStatus($('uploadStatus'), 'Fix the caption length or unsupported characters before uploading.', 'err'); return; }
+  const captionSnapshot = normalizedCaption();
   uploadInProgress = true;
   updateUploadEnabled();
   $('successBox').style.display = 'none';
@@ -335,8 +394,10 @@ $('uploadBtn').addEventListener('click', async () => {
     // Official chunk rules: 5-64 MB chunks, total_chunk_count = floor(size/chunk),
     // remainder rides on the final chunk; files <=64 MB go as a single chunk.
     let chunkSize, totalChunks;
-    if (file.size <= 64 * 1024 * 1024){ chunkSize = file.size; totalChunks = 1; }
+    if (file.size <= 64 * 1000 * 1000){ chunkSize = file.size; totalChunks = 1; }
     else { chunkSize = 10 * 1000 * 1000; totalChunks = Math.floor(file.size / chunkSize); }
+    if (captionSnapshot)
+      log('Caption validated (' + captionSnapshot.length + '/' + MAX_CAPTION_UTF16 + ' UTF-16 code units) and kept in this tab for copy-paste; it is not sent to the inbox draft endpoint.');
     log('POST /api/upload/init via backend proxy  (video.upload -> POST /v2/post/publish/inbox/video/init/, FILE_UPLOAD, ' + totalChunks + ' chunk(s))');
     $('uploadStatus').textContent = 'Initializing upload with TikTok…';
     const initRes = await fetch(proxy.base + '/api/upload/init', {
@@ -448,6 +509,9 @@ $('uploadBtn').addEventListener('click', async () => {
     }
     setStatus($('uploadStatus'), 'Done — status: ' + status, 'ok');
     $('successMeta').textContent = 'publish_id: ' + publishId + ' • status: ' + status + ' • file: ' + file.name;
+    $('captionOutput').value = captionSnapshot;
+    $('captionSuccess').style.display = captionSnapshot ? 'block' : 'none';
+    $('copyCaptionStatus').textContent = '';
     $('successBox').style.display = 'block';
     log('Draft delivered to TikTok inbox. publish_id=' + publishId + ' status=' + status);
   } catch (e){
