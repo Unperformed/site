@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Authorization callback — ClipForge</title>
 <meta name="description" content="TikTok authorization callback for ClipForge.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="style.css">
+<meta name="clipforge-version" content="2026.12.23-2">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2026.12.23-2">
+<link rel="stylesheet" href="style.css?v=2026.12.23-2">
 <style>
 .cb{max-width:720px;margin:auto;padding:56px 24px 72px}
 .panel{border:1px solid #e6e6ef;border-radius:18px;padding:28px;background:#fafafc}
@@ -23,7 +24,7 @@ code{background:#f0f0f6;padding:2px 7px;border-radius:5px}
 <a class="brand" href="index.html"><img src="favicon.svg" alt="ClipForge app icon" width="40" height="40">ClipForge</a>
 <nav>
 <a href="index.html">Home</a>
-<a href="app.html">Open app</a>
+<a href="app.html?v=2026.12.23-2">Open app</a>
 <a href="features.html">Features</a>
 <a href="how-it-works.html">How it works</a>
 <a href="privacy.html">Privacy Policy</a>
@@ -39,7 +40,7 @@ code{background:#f0f0f6;padding:2px 7px;border-radius:5px}
 <div class="step" id="s3"><span class="dot">3</span><div>Loading your basic profile to confirm the account (<code>user.info.basic</code>)</div></div>
 <div class="step" id="s4"><span class="dot">4</span><div>Returning to the ClipForge app to choose a video (<code>video.upload</code>)</div></div>
 <p id="detail" style="color:#55556e"></p>
-<a class="btn" href="app.html" id="backBtn" style="display:none">Continue to ClipForge</a>
+<a class="btn" href="app.html?v=2026.12.23-2" id="backBtn" style="display:none">Continue to ClipForge</a>
 </div>
 </div>
 <footer><div class="foot">
@@ -60,7 +61,12 @@ function fail(id,msg){ const e=$(id); e.classList.add('fail'); e.querySelector('
   done('s1');
   const state = q.get('state');
   const savedState = sessionStorage.getItem('cf_state');
-  if (savedState && state && savedState !== state){ fail('s1','State mismatch — please start the connection again from the ClipForge app.'); return; }
+  sessionStorage.removeItem('cf_state');
+  // State is mandatory: without a matching value this callback did not
+  // come from a Connect click in this tab.
+  if (!savedState || !state || savedState !== state){ fail('s1','State mismatch — please start the connection again from the ClipForge app.'); return; }
+  // Strip the single-use code from the address bar/history immediately.
+  history.replaceState(null, '', location.pathname);
   const clientKey = sessionStorage.getItem('cf_client_key');
   const clientSecret = sessionStorage.getItem('cf_client_secret');
   const redirectUri = sessionStorage.getItem('cf_redirect_uri') || 'https://unperformed.github.io/site/callback.html';
@@ -77,26 +83,48 @@ function fail(id,msg){ const e=$(id); e.classList.add('fail'); e.querySelector('
     // TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET secrets.
     const payload = {code:code, redirect_uri:redirectUri};
     if (clientKey && clientSecret){ payload.client_key = clientKey; payload.client_secret = clientSecret; }
-    const res = await fetch(backendBase + '/api/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    // No retry here: authorization codes are single-use, so a blind retry
+    // after a network failure would fail anyway and hide the real error.
+    const res = await fetch(backendBase + '/api/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(30000)});
     const data = await res.json().catch(() => ({}));
-    if (!data.access_token) throw new Error('Token exchange failed (HTTP ' + res.status + '): ' + JSON.stringify(data));
+    if (!data.access_token) throw new Error('Token exchange failed (HTTP ' + res.status + '): ' + JSON.stringify(data.error || data));
+    const granted = (data.scope || '').split(/[ ,]+/).filter(Boolean);
+    if (!(granted.includes('user.info.basic') && granted.includes('video.upload')))
+      throw new Error('TikTok did not grant both required scopes (granted: ' + (granted.join(', ') || 'none') + '). Start again and approve user.info.basic and video.upload.');
     done('s2');
     sessionStorage.setItem('cf_access_token', data.access_token);
     sessionStorage.setItem('cf_open_id', data.open_id || '');
     sessionStorage.setItem('cf_scope', data.scope || '');
     if (data.refresh_token) sessionStorage.setItem('cf_refresh_token', data.refresh_token);
     $('detail').textContent = 'Access token received. Scopes granted: ' + (data.scope || '(none reported)');
-    const profRes = await fetch(backendBase + '/api/profile',{headers:{'Authorization':'Bearer ' + data.access_token}});
-    const prof = await profRes.json().catch(() => ({}));
-    const user = prof.data && prof.data.user;
-    if (user){
-      sessionStorage.setItem('cf_display_name', user.display_name || '');
-      sessionStorage.setItem('cf_avatar', user.avatar_url || '');
-      $('msg').textContent = 'Connected as ' + (user.display_name || 'your TikTok account') + '.';
+    let user = null, profErr = '';
+    for (let attempt = 1; attempt <= 3 && !user; attempt++){
+      try {
+        const profRes = await fetch(backendBase + '/api/profile',{headers:{'Authorization':'Bearer ' + data.access_token},signal:AbortSignal.timeout(30000)});
+        const prof = await profRes.json().catch(() => ({}));
+        user = prof.data && prof.data.user;
+        if (!user) profErr = 'HTTP ' + profRes.status + ' ' + JSON.stringify(prof.error || {});
+      } catch (e){ profErr = e.message; }
+      if (!user && attempt < 3) await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt - 1)));
     }
+    if (!user){
+      // Do not keep an unverified token: the app must know which account
+      // would receive drafts before anything can be uploaded.
+      ['cf_access_token','cf_refresh_token','cf_open_id','cf_scope'].forEach(k => sessionStorage.removeItem(k));
+      fail('s3','Connected, but ClipForge could not load/verify your profile (' + profErr + '). Please start the connection again.');
+      return;
+    }
+    if (data.open_id && user.open_id && data.open_id !== user.open_id){
+      ['cf_access_token','cf_refresh_token','cf_open_id','cf_scope'].forEach(k => sessionStorage.removeItem(k));
+      fail('s3','Account verification failed: the profile does not match the authorized account. Please start the connection again.');
+      return;
+    }
+    sessionStorage.setItem('cf_display_name', user.display_name || '');
+    sessionStorage.setItem('cf_avatar', user.avatar_url || '');
+    $('msg').textContent = 'Connected and verified as ' + (user.display_name || 'your TikTok account') + '.';
     done('s3'); done('s4');
     $('backBtn').style.display = 'inline-block';
-    setTimeout(() => { location.href = 'app.html#connected'; }, 1800);
+    setTimeout(() => { location.href = 'app.html?v=2026.12.23-2#connected'; }, 1800);
   } catch (e){ fail('s2', e.message); }
 })();
 </script>

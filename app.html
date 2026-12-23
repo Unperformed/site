@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Open ClipForge — Connect TikTok and upload a draft</title>
 <meta name="description" content="ClipForge web app: connect your TikTok account with Login Kit and upload a finished video to your own TikTok inbox as a draft.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="style.css">
+<meta name="clipforge-version" content="2026.12.23-2">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2026.12.23-2">
+<link rel="stylesheet" href="style.css?v=2026.12.23-2">
 <style>
 .appwrap{max-width:880px;margin:auto;padding:48px 24px 72px}
 .panel{border:1px solid #e6e6ef;border-radius:18px;padding:28px;background:#fafafc;margin-bottom:22px}
@@ -29,6 +30,7 @@ progress{width:100%;height:18px;margin-top:14px;display:none}
 .ok{color:#087a3d;font-weight:700}.err{color:#c4003a;font-weight:700}
 details{margin-top:10px}summary{cursor:pointer;font-weight:700}
 video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
+.warn{display:none;background:#fff8e6;border:1px solid #f0d48a;border-radius:14px;padding:14px 16px;margin-top:16px}
 .success{display:none;background:#e8f9ef;border:1px solid #b8e8cb;border-radius:14px;padding:18px;margin-top:16px}
 </style>
 </head>
@@ -37,7 +39,7 @@ video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
 <a class="brand" href="index.html"><img src="favicon.svg" alt="ClipForge app icon" width="40" height="40">ClipForge</a>
 <nav>
 <a href="index.html">Home</a>
-<a href="app.html">Open app</a>
+<a href="app.html?v=2026.12.23-2">Open app</a>
 <a href="features.html">Features</a>
 <a href="how-it-works.html">How it works</a>
 <a href="privacy.html">Privacy Policy</a>
@@ -89,7 +91,13 @@ video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
 <input type="file" id="videoFile" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm">
 <div><video id="videoPreview" controls muted playsinline></video></div>
 <p class="note" id="fileMeta"></p>
+<div class="warn" id="pendingWarn">
+<b>Before uploading: check your TikTok inbox for pending drafts.</b>
+<p class="note">TikTok rejects new inbox drafts when too many earlier drafts are still pending (error <span class="scope">spam_risk_too_many_pending_share</span>; keep fewer than 5 pending drafts from the last 24 hours). Open or discard old pending drafts in the TikTok app first, then confirm below. ClipForge cannot see your pending drafts, so this check is yours.</p>
+<label style="font-weight:400"><input type="checkbox" id="pendingAck"> I checked my TikTok inbox and I do not have 5 or more pending drafts from the last 24 hours.</label>
+</div>
 <button class="btn2" id="uploadBtn" disabled>Upload to my TikTok drafts</button>
+<button class="btn2 ghost2" id="usePartsBtn" style="display:none">Use these parts as the complete file</button>
 <progress id="uploadProgress" value="0" max="100"></progress>
 <p id="uploadStatus" class="note"></p>
 <div class="success" id="successBox">
@@ -102,7 +110,7 @@ video{max-width:280px;border-radius:14px;display:none;margin-top:12px}
 <section class="panel">
 <h2>Activity log</h2>
 <p class="note">Every TikTok API call ClipForge makes is listed here. Tokens and secrets are never shown.</p>
-<div id="log">ClipForge ready.</div>
+<div id="log">ClipForge ready. App version 2026.12.23-2.</div>
 </section>
 </div>
 
@@ -120,6 +128,50 @@ function log(msg){
   const t = new Date().toLocaleTimeString();
   el.textContent += '\n[' + t + '] ' + msg;
   el.scrollTop = el.scrollHeight;
+}
+const APP_VERSION = '2026.12.23-2';
+let accountVerified = false;
+let uploadInProgress = false;
+window.addEventListener('beforeunload', e => { if (uploadInProgress){ e.preventDefault(); e.returnValue = ''; } });
+function setStatus(el, msg, cls){
+  el.textContent = '';
+  const span = document.createElement('span');
+  if (cls) span.className = cls;
+  span.textContent = msg;
+  el.appendChild(span);
+}
+function updateUploadEnabled(){
+  const ready = accountVerified && $('videoFile').files.length > 0 && $('pendingAck').checked && !uploadInProgress;
+  $('uploadBtn').disabled = !ready;
+  $('pendingWarn').style.display = (accountVerified && $('videoFile').files.length) ? 'block' : 'none';
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Retries only idempotent requests (config/profile/status). Never use this
+// for the token exchange (authorization codes are single-use) or upload
+// init (a retry could create a second pending draft).
+async function fetchWithRetry(url, options, label, attempts){
+  attempts = attempts || 3;
+  let lastErr;
+  for (let i = 1; i <= attempts; i++){
+    try {
+      const res = await fetch(url, options);
+      if ((res.status === 429 || res.status >= 500) && i < attempts){
+        const ra = Number(res.headers.get('Retry-After'));
+        const wait = Math.min(15000, (ra > 0 ? ra * 1000 : 1000 * Math.pow(2, i - 1)) + Math.random() * 400);
+        log(label + ' HTTP ' + res.status + '; retry ' + i + '/' + (attempts - 1) + ' in ' + Math.round(wait) + ' ms…');
+        await sleep(wait);
+        continue;
+      }
+      return res;
+    } catch (e){
+      lastErr = e;
+      if (i >= attempts) throw e;
+      const wait = 1000 * Math.pow(2, i - 1) + Math.random() * 400;
+      log(label + ' network error; retry ' + i + '/' + (attempts - 1) + ' in ' + Math.round(wait) + ' ms…');
+      await sleep(wait);
+    }
+  }
+  throw lastErr;
 }
 function saveCreds(){
   sessionStorage.setItem('cf_client_key', $('clientKey').value.trim());
@@ -174,20 +226,21 @@ $('connectBtn').addEventListener('click', async () => {
     // its own secrets. Operator fields are only a self-hosted fallback.
     try {
       $('connectStatus').textContent = 'Checking backend configuration…';
-      const cfgRes = await fetch(backendUrl('/api/config'));
+      const cfgRes = await fetchWithRetry(backendUrl('/api/config'), undefined, 'GET /api/config');
       const cfg = await cfgRes.json().catch(() => ({}));
       if (!cfgRes.ok || !cfg.configured || !cfg.client_key) throw new Error('backend not configured');
       key = cfg.client_key;
       sessionStorage.removeItem('cf_client_key');
       sessionStorage.removeItem('cf_client_secret');
-      log('Backend is configured with its own TikTok credentials; no operator key/secret needed.');
+      log('Backend is configured with its own TikTok credentials; no operator key/secret needed.' + (cfg.version ? ' Backend version ' + cfg.version + '.' : ''));
     } catch (e){
       $('operatorSetup').open = true;
       $('connectStatus').innerHTML = '<span class="err">Backend credentials are not available yet. Enter the app client key and secret in Operator setup, or deploy the updated Worker with its secrets configured.</span>';
       return;
     }
   }
-  const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const stateBytes = new Uint8Array(24); crypto.getRandomValues(stateBytes);
+  const state = Array.from(stateBytes, b => b.toString(16).padStart(2, '0')).join('');
   sessionStorage.setItem('cf_state', state);
   const params = new URLSearchParams({
     client_key: key,
@@ -203,7 +256,7 @@ $('connectBtn').addEventListener('click', async () => {
 });
 
 $('disconnectBtn').addEventListener('click', () => {
-  ['cf_access_token','cf_open_id','cf_scope','cf_display_name','cf_avatar'].forEach(k => sessionStorage.removeItem(k));
+  ['cf_access_token','cf_refresh_token','cf_open_id','cf_scope','cf_display_name','cf_avatar','cf_state'].forEach(k => sessionStorage.removeItem(k));
   location.reload();
 });
 
@@ -211,25 +264,43 @@ async function fetchProfile(){
   const token = sessionStorage.getItem('cf_access_token');
   if (!token) return false;
   log('GET /api/profile via backend proxy  (user.info.basic -> GET /v2/user/info/)');
-  const res = await fetch(backendUrl('/api/profile'), {
+  const res = await fetchWithRetry(backendUrl('/api/profile'), {
     headers: { 'Authorization': 'Bearer ' + token }
-  });
+  }, 'GET /api/profile');
   const data = await res.json().catch(() => ({}));
   log('← HTTP ' + res.status + ' ' + JSON.stringify(data.error || {}));
   const user = data.data && data.data.user;
-  if (!user){ $('connectStatus').innerHTML = '<span class="err">Could not load the connected profile. Please reconnect.</span>'; return false; }
+  if (!user){ accountVerified = false; updateUploadEnabled(); setStatus($('connectStatus'), 'Could not load the connected profile. Please reconnect.', 'err'); return false; }
+  // Account verification: the profile TikTok returns for this token must be
+  // the same open_id the token was issued for, and both scopes must be
+  // granted. Upload stays disabled until this passes.
+  const expectedOpenId = sessionStorage.getItem('cf_open_id');
+  const scopes = (sessionStorage.getItem('cf_scope') || '').split(/[ ,]+/).filter(Boolean);
+  if (expectedOpenId && user.open_id && expectedOpenId !== user.open_id){
+    accountVerified = false; updateUploadEnabled();
+    setStatus($('connectStatus'), 'Account verification failed: the loaded profile does not match the authorized account. Disconnect and reconnect.', 'err');
+    log('ERROR: profile open_id does not match token open_id; upload blocked.');
+    return false;
+  }
+  if (scopes.length && !(scopes.includes('user.info.basic') && scopes.includes('video.upload'))){
+    accountVerified = false; updateUploadEnabled();
+    setStatus($('connectStatus'), 'Missing required scope (need user.info.basic and video.upload; granted: ' + scopes.join(', ') + '). Disconnect and reconnect, approving both scopes.', 'err');
+    return false;
+  }
+  accountVerified = true;
   $('profileBox').style.display = 'flex';
   $('profileAvatar').src = user.avatar_url || 'favicon.svg';
   $('profileName').textContent = user.display_name || 'TikTok creator';
   $('profileMeta').textContent = 'open_id: ' + String(user.open_id || '').slice(0,8) + '…  •  Drafts will go to this account.';
   $('profileScopes').textContent = sessionStorage.getItem('cf_scope') || 'user.info.basic,video.upload';
-  $('connectStatus').innerHTML = '<span class="ok">Connected. Confirm this is your account, then choose a video below.</span>';
+  setStatus($('connectStatus'), 'Connected and verified. Confirm this is your account, then choose a video below.', 'ok');
   $('disconnectBtn').style.display = 'inline-block';
-  $('uploadBtn').disabled = !$('videoFile').files.length;
+  updateUploadEnabled();
   log('Connected account confirmed: ' + (user.display_name || '(no display name)'));
   return true;
 }
 
+$('pendingAck').addEventListener('change', updateUploadEnabled);
 $('videoFile').addEventListener('change', () => {
   const f = $('videoFile').files[0];
   if (!f) return;
@@ -237,9 +308,11 @@ $('videoFile').addEventListener('change', () => {
   const v = $('videoPreview');
   v.src = URL.createObjectURL(f);
   v.style.display = 'block';
-  $('uploadBtn').disabled = !sessionStorage.getItem('cf_access_token');
-  if (!sessionStorage.getItem('cf_access_token'))
-    $('uploadStatus').textContent = 'Connect your TikTok account in step 1 before uploading.';
+  updateUploadEnabled();
+  if (!accountVerified)
+    $('uploadStatus').textContent = 'Connect and verify your TikTok account in step 1 before uploading.';
+  else if (!$('pendingAck').checked)
+    $('uploadStatus').textContent = 'Check the pending-drafts warning below, then tick the confirmation to enable upload.';
   log('Selected video: ' + f.name + ' (' + f.size + ' bytes)');
 });
 
@@ -247,14 +320,17 @@ $('uploadBtn').addEventListener('click', async () => {
   const token = sessionStorage.getItem('cf_access_token');
   const file = $('videoFile').files[0];
   if (!token || !file) return;
-  $('uploadBtn').disabled = true;
+  if (!accountVerified){ setStatus($('uploadStatus'), 'Account is not verified yet. Reconnect in step 1 so ClipForge can confirm which account receives the draft.', 'err'); return; }
+  if (!$('pendingAck').checked){ setStatus($('uploadStatus'), 'Please check your pending TikTok drafts and tick the confirmation first (see the warning above).', 'err'); return; }
+  uploadInProgress = true;
+  updateUploadEnabled();
   $('successBox').style.display = 'none';
   const bar = $('uploadProgress');
   bar.style.display = 'block'; bar.value = 0;
   try {
     sessionStorage.setItem('cf_upload_proxy_url', $('uploadProxyUrl').value.trim());
     const proxy = backendProxy();
-    log('Upload init, chunks and status will go via backend proxy at ' + proxy.origin + ' (POST /api/upload/init, PUT /api/upload/chunk, POST /api/upload/status; the TikTok upload address is passed in a header and never logged).');
+    log('Upload init is not auto-retried (a retry could create a duplicate pending draft); chunk PUTs and status checks are retried. Upload init, chunks and status will go via backend proxy at ' + proxy.origin + ' (POST /api/upload/init, PUT /api/upload/chunk, POST /api/upload/status; the TikTok upload address is passed in a header and never logged).');
     // Chunk rules: 5–64 MB chunks; files under 5 MB upload as a single chunk.
     // Official chunk rules: 5-64 MB chunks, total_chunk_count = floor(size/chunk),
     // remainder rides on the final chunk; files <=64 MB go as a single chunk.
@@ -277,6 +353,7 @@ $('uploadBtn').addEventListener('click', async () => {
     if (!init.data || !init.data.upload_url)
       throw new Error('Upload init failed: ' + JSON.stringify(init.error || init));
     const publishId = init.data.publish_id;
+    const uploadStartedAt = Date.now();
     log('publish_id received: ' + publishId);
     for (let i = 0; i < totalChunks; i++){
       const start = i * chunkSize;
@@ -287,47 +364,99 @@ $('uploadBtn').addEventListener('click', async () => {
         'Content-Type': file.type || 'video/mp4',
         'Content-Range': 'bytes ' + start + '-' + (end - 1) + '/' + file.size
       };
-      let putRes;
-      try {
-        // Proxy contract: PUT {PROXY_BASE}/api/upload/chunk with the TikTok
-        // upload_url in X-Upload-Url; Content-Type/Content-Range and the
-        // chunk body are forwarded, and the proxy returns TikTok's status.
-        chunkHeaders['X-Upload-Url'] = init.data.upload_url;
-        putRes = await fetch(proxy.base + '/api/upload/chunk', { method: 'PUT', headers: chunkHeaders, body: blob });
-      } catch (netErr){
-        if (netErr instanceof TypeError)
-          throw new Error('Backend proxy request failed before reaching TikTok (network error or CORS on the proxy). Check that the backend proxy is deployed at ' + proxy.origin + ' (or set the correct Backend proxy URL in Operator setup) and that it allows requests from this site, then click Upload again.');
-        throw netErr;
+      chunkHeaders['X-Upload-Url'] = init.data.upload_url;
+      // XHR (not fetch) so progress is byte-accurate inside a chunk.
+      // Chunk PUTs are safe to retry: the same Content-Range bytes are
+      // re-sent, so a retry cannot duplicate or corrupt the draft.
+      const putChunkOnce = () => new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('PUT', proxy.base + '/api/upload/chunk');
+        Object.entries(chunkHeaders).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+        xhr.upload.onprogress = ev => {
+          if (!ev.lengthComputable) return;
+          const sent = start + ev.loaded;
+          bar.value = Math.round((sent / file.size) * 1000) / 10;
+          const elapsed = (Date.now() - uploadStartedAt) / 1000;
+          const rate = elapsed > 0 ? sent / elapsed : 0;
+          const eta = rate > 0 ? Math.ceil((file.size - sent) / rate) : 0;
+          $('uploadStatus').textContent = 'Uploading chunk ' + (i+1) + ' of ' + totalChunks +
+            ' — ' + (sent/1048576).toFixed(1) + ' / ' + (file.size/1048576).toFixed(1) + ' MB (' +
+            bar.value.toFixed(1) + '%)' + (rate ? ' • ' + (rate/1048576).toFixed(1) + ' MB/s • ~' + eta + 's left' : '');
+        };
+        xhr.onload = () => resolve(xhr.status);
+        xhr.onerror = () => reject(new TypeError('network error'));
+        xhr.ontimeout = () => reject(new TypeError('timeout'));
+        xhr.timeout = 10 * 60 * 1000;
+        xhr.send(blob);
+      });
+      let putStatus = 0;
+      for (let attempt = 1; attempt <= 4; attempt++){
+        try { putStatus = await putChunkOnce(); }
+        catch (netErr){
+          if (attempt === 4)
+            throw new Error('Chunk ' + (i+1) + ' failed after 4 attempts (network error or CORS on the proxy). Check that the backend proxy is deployed at ' + proxy.origin + ' and allows requests from this site, then click Upload again. Note: retrying the whole upload creates a new draft.');
+          const wait = 2000 * Math.pow(2, attempt - 1) + Math.random() * 500;
+          log('PUT chunk ' + (i+1) + '/' + totalChunks + ' network error; retry ' + attempt + '/3 in ' + Math.round(wait) + ' ms…');
+          bar.value = Math.round((start / file.size) * 1000) / 10;
+          await sleep(wait);
+          continue;
+        }
+        if ((putStatus === 429 || putStatus >= 500) && attempt < 4){
+          const wait = 2000 * Math.pow(2, attempt - 1) + Math.random() * 500;
+          log('PUT chunk ' + (i+1) + '/' + totalChunks + ' HTTP ' + putStatus + '; retry ' + attempt + '/3 in ' + Math.round(wait) + ' ms…');
+          bar.value = Math.round((start / file.size) * 1000) / 10;
+          await sleep(wait);
+          continue;
+        }
+        break;
       }
-      log('PUT chunk ' + (i+1) + '/' + totalChunks + ' (' + start + '-' + (end-1) + ') via backend proxy ← HTTP ' + putRes.status);
-      if (!(putRes.status === 201 || putRes.status === 206 || putRes.ok))
-        throw new Error('Chunk ' + (i+1) + ' failed with HTTP ' + putRes.status);
-      bar.value = Math.round(((i+1) / totalChunks) * 100);
+      log('PUT chunk ' + (i+1) + '/' + totalChunks + ' (' + start + '-' + (end-1) + ') via backend proxy ← HTTP ' + putStatus);
+      if (!(putStatus === 201 || putStatus === 206))
+        throw new Error('Chunk ' + (i+1) + ' failed with HTTP ' + putStatus + (putStatus === 400 ? ' (not retried: the request itself was rejected — check the log/backend)' : ''));
+      bar.value = Math.round((end / file.size) * 1000) / 10;
     }
+    bar.value = 100;
     $('uploadStatus').textContent = 'Upload complete. Checking processing status…';
     let status = 'PROCESSING_UPLOAD';
-    for (let attempt = 0; attempt < 20; attempt++){
-      const stRes = await fetch(proxy.base + '/api/upload/status', {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json; charset=UTF-8' },
-        body: JSON.stringify({ publish_id: publishId })
-      });
-      const st = await stRes.json().catch(() => ({}));
-      status = (st.data && st.data.status) || status;
-      log('POST /api/upload/status via backend proxy ← ' + status);
+    const statusDeadline = Date.now() + 5 * 60 * 1000;
+    let pollWait = 3000;
+    while (Date.now() < statusDeadline){
+      try {
+        const stRes = await fetchWithRetry(proxy.base + '/api/upload/status', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json; charset=UTF-8' },
+          body: JSON.stringify({ publish_id: publishId })
+        }, 'POST /api/upload/status');
+        const st = await stRes.json().catch(() => ({}));
+        status = (st.data && st.data.status) || status;
+        log('POST /api/upload/status via backend proxy ← ' + status);
+      } catch (pollErr){
+        log('Status check failed (' + pollErr.message + '); will keep polling.');
+      }
       if (status === 'SEND_TO_USER_INBOX' || status === 'PUBLISH_COMPLETE' || status === 'FAILED') break;
-      await new Promise(r => setTimeout(r, 3000));
+      await sleep(pollWait);
+      pollWait = Math.min(15000, Math.round(pollWait * 1.5));
     }
     if (status === 'FAILED') throw new Error('TikTok reported processing FAILED for publish_id ' + publishId);
-    $('uploadStatus').innerHTML = '<span class="ok">Done — status: ' + status + '</span>';
+    if (status !== 'SEND_TO_USER_INBOX' && status !== 'PUBLISH_COMPLETE'){
+      // Honest timeout: bytes are uploaded but delivery is unconfirmed.
+      // Do not claim success and do not re-upload (that would add another
+      // pending draft); the draft may still arrive in the inbox.
+      setStatus($('uploadStatus'), 'Uploaded, but TikTok still reports ' + status + ' after 5 minutes. Do not upload again yet — check your TikTok inbox for the draft first (publish_id ' + publishId + ').', 'err');
+      log('Status polling timed out at ' + status + ' for publish_id=' + publishId + '; delivery unconfirmed, no re-upload attempted.');
+      return;
+    }
+    setStatus($('uploadStatus'), 'Done — status: ' + status, 'ok');
     $('successMeta').textContent = 'publish_id: ' + publishId + ' • status: ' + status + ' • file: ' + file.name;
     $('successBox').style.display = 'block';
     log('Draft delivered to TikTok inbox. publish_id=' + publishId + ' status=' + status);
   } catch (e){
-    $('uploadStatus').innerHTML = '<span class="err">' + e.message + '</span>';
+    setStatus($('uploadStatus'), e.message, 'err');
     log('ERROR: ' + e.message);
   } finally {
-    $('uploadBtn').disabled = false;
+    uploadInProgress = false;
+    $('pendingAck').checked = false;
+    updateUploadEnabled();
   }
 });
 
@@ -340,13 +469,16 @@ if (sessionStorage.getItem('cf_access_token')){
 }
 </script>
 <script>
-// Generic split-parts reassembly: accepts any "<name>.partNNN" set (for
-// example romance-final.part000 or romance-patched-final.part000), collected
-// across multiple file-picker batches. There is no hardcoded part count or
-// total size: a set is complete when indices are contiguous from 0 and the
-// final part is smaller than the uniform size of the preceding parts (the
-// usual split-file layout), which covers both the 288129401-byte original
-// and the 288129469-byte patched Romance final (29 parts either way).
+// Generic split-parts reassembly: accepts any "<name>.partNNN" set,
+// collected across multiple file-picker batches. No part count or total
+// size is hardcoded or assumed. Completion is deterministic: indices must
+// be contiguous from 0, every part except the last must have the same
+// size, and the last part must not be larger than that size. When the
+// last part is smaller, the set is provably complete (standard split
+// layout) and reassembles automatically. When the last part is exactly
+// the uniform size, completeness cannot be inferred (more parts could
+// exist), so the user explicitly confirms with the "Use these parts"
+// button instead of the app guessing.
 (function(){
   var input=document.getElementById('videoFile');
   if(!input) return;
@@ -364,42 +496,77 @@ if (sessionStorage.getItem('cf_access_token')){
     var files=Array.from(i.files||[]);
     var parsed=files.map(function(f){return {file:f, part:parsePart(f.name)};})
                      .filter(function(x){return !!x.part;});
-    if(!parsed.length) return; // ordinary single video: main handler runs
+    if(!parsed.length){ var ub=document.getElementById('usePartsBtn'); if(ub) ub.style.display='none'; currentBase=null; parts={}; return; } // ordinary single video: main handler runs
     e.stopPropagation();
     e.stopImmediatePropagation();
     var status=document.getElementById('uploadStatus');
-    var button=document.getElementById('uploadBtn');
-    if(button) button.disabled=true;
+    var useBtn=document.getElementById('usePartsBtn');
+    if(useBtn) useBtn.style.display='none';
+    // One set at a time: a batch mixing base names is rejected outright
+    // rather than silently merging two different files.
+    var bases={}; parsed.forEach(function(x){ bases[x.part.base]=true; });
+    if(Object.keys(bases).length>1){
+      if(status) status.textContent='Those parts belong to different files ('+Object.keys(bases).join(', ')+'). Select parts of one file only.';
+      return;
+    }
     // A different base name starts a fresh set.
     if(parsed[0].part.base!==currentBase){ currentBase=parsed[0].part.base; parts={}; }
+    var conflict=null;
     parsed.forEach(function(x){
-      if(x.part.base===currentBase) parts[x.part.index]=x.file;
+      var prev=parts[x.part.index];
+      if(prev && prev.size!==x.file.size) conflict=x.part.index;
+      else parts[x.part.index]=x.file;
     });
+    if(conflict!==null){
+      if(status) status.textContent='Part '+conflict+' was selected twice with different sizes. Re-select the correct part set; nothing was reassembled.';
+      return;
+    }
     var indices=Object.keys(parts).map(Number).sort(function(a,b){return a-b;});
     var contiguous=indices.length>0 && indices.every(function(v,idx){return v===idx;});
     var ordered=indices.map(function(n){return parts[n];});
     var total=ordered.reduce(function(sum,f){return sum+f.size;},0);
-    var chunkSize=ordered.length?ordered[0].size:0;
-    var uniformPrefix=ordered.slice(0,-1).every(function(f){return f.size===chunkSize;});
-    var finalSmaller=ordered.length>1 && ordered[ordered.length-1].size<chunkSize;
-    if(!(contiguous && uniformPrefix && finalSmaller)){
+    var partSize=ordered.length?ordered[0].size:0;
+    var uniformPrefix=ordered.slice(0,-1).every(function(f){return f.size===partSize;});
+    var finalSize=ordered.length?ordered[ordered.length-1].size:0;
+    var finalSmaller=ordered.length>1 && finalSize<partSize;
+    var finalEqual=ordered.length>0 && finalSize===partSize;
+    function missing(){
+      var have={}; indices.forEach(function(n){have[n]=true;});
+      var out=[]; for(var n=0;n<=indices[indices.length-1];n++) if(!have[n]) out.push(n);
+      return out;
+    }
+    function finalize(){
+      var name=/\.(mp4|mov|webm)$/i.test(currentBase)?currentBase:currentBase+'.mp4';
+      var merged=new File(ordered,name,{type:'video/mp4'});
+      var dt=new DataTransfer();
+      dt.items.add(merged);
+      i.files=dt.files;
+      if(useBtn) useBtn.style.display='none';
+      var meta=document.getElementById('fileMeta');
+      if(meta) meta.textContent=name+' • '+(merged.size/1048576).toFixed(2)+' MB • video/mp4';
+      if(status) status.textContent='Reassembled '+ordered.length+' parts into '+name+
+        ' ('+merged.size+' bytes). Ready to upload as draft.';
+      if(typeof updateUploadEnabled==='function') updateUploadEnabled();
+      var ack=document.getElementById('pendingAck');
+      if(status && !(ack && ack.checked))
+        status.textContent+=' Check the pending-drafts warning and tick the confirmation to enable upload.';
+    }
+    if(contiguous && uniformPrefix && finalSmaller){ finalize(); return; }
+    if(contiguous && uniformPrefix && finalEqual && useBtn){
+      // Ambiguous: file size may be an exact multiple of the part size,
+      // or more parts may still be missing. Never guess — ask.
       if(status) status.textContent='Collected '+indices.length+' part(s) for '+currentBase+
-        ' ('+total+' bytes so far; indices '+indices.join(', ')+'). '+
-        'Add the remaining .partNNN files to finish reassembling.';
+        ' ('+total+' bytes; indices 0-'+indices[indices.length-1]+', all the same size). '+
+        'If that is the complete set, confirm with the button below; otherwise add the remaining .partNNN files.';
+      useBtn.style.display='inline-block';
+      useBtn.onclick=function(){ finalize(); };
       return;
     }
-    var name=/\.(mp4|mov|webm)$/i.test(currentBase)?currentBase:currentBase+'.mp4';
-    var merged=new File(ordered,name,{type:'video/mp4'});
-    var dt=new DataTransfer();
-    dt.items.add(merged);
-    i.files=dt.files;
-    var meta=document.getElementById('fileMeta');
-    if(meta) meta.textContent=name+' • '+(merged.size/1048576).toFixed(2)+' MB • video/mp4';
-    if(status) status.textContent='Reassembled '+ordered.length+' parts into '+name+
-      ' ('+merged.size+' bytes). Ready to upload as draft.';
-    if(button) button.disabled=!sessionStorage.getItem('cf_access_token');
-    if(button && button.disabled && status)
-      status.textContent+=' Connect your TikTok account in step 1 before uploading.';
+    if(status) status.textContent='Collected '+indices.length+' part(s) for '+currentBase+
+      ' ('+total+' bytes so far; indices '+indices.join(', ')+
+      (contiguous?'':'; missing '+missing().join(', '))+
+      (uniformPrefix?'':'; part sizes are not uniform, so this is not a standard split set')+
+      '). Add the remaining .partNNN files to finish reassembling.';
   },true);
 })();
 </script>
