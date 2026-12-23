@@ -325,3 +325,4 @@ if (sessionStorage.getItem('cf_access_token')){
 </script>
 </body>
 </html>
+<script>(function(){var i=document.getElementById('videoFile');if(!i)return;i.multiple=true;i.removeAttribute('accept');i.addEventListener('change',function(){var f=Array.from(i.files||[]);if(f.length<2)return;f.sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true});});var base=f[0].name.replace(/\.part\d+$/i,'');var name=/\.(mp4|mov|webm)$/i.test(base)?base:base+'.mp4';var merged=new File(f,name,{type:'video/mp4'});var dt=new DataTransfer();dt.items.add(merged);i.files=dt.files;var s=document.getElementById('uploadStatus');if(s)s.textContent='Reassembled '+f.length+' parts into '+name+' ('+merged.size+' bytes). Ready to upload as draft.';var b=document.getElementById('uploadBtn');if(b)b.disabled=false;});})();</script>
